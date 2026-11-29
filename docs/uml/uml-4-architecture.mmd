@@ -1,0 +1,51 @@
+classDiagram
+direction TB
+class Main
+class GameFrame
+class GamePanel
+class GameWorld
+class DayCycle
+class ShipSpawner
+class WavePlan
+class SeaLife
+class Announcer
+class Inventory
+class Upgrades
+class Beam
+class Lighthouse
+class Post
+class Radio
+class RadioVoices
+class Player
+class Hud
+class NightOverlay
+class IntroScene
+class EndingScene
+class TileMap
+class HighScores
+class Assets
+Main --> GameFrame
+GameFrame --> GamePanel
+GamePanel --> GameWorld : updates
+GamePanel --> Hud : draws
+GamePanel --> IntroScene
+GamePanel --> EndingScene
+GamePanel --> NightOverlay
+GamePanel --> HighScores
+GameWorld *-- DayCycle
+GameWorld *-- ShipSpawner
+GameWorld *-- SeaLife
+GameWorld *-- Announcer
+GameWorld *-- Inventory
+GameWorld *-- Upgrades
+GameWorld *-- Beam
+GameWorld *-- Lighthouse
+GameWorld *-- Post
+GameWorld *-- Radio
+GameWorld *-- RadioVoices
+GameWorld *-- Player
+GameWorld o-- "many" Warship
+GameWorld o-- "many" Defense
+GameWorld o-- "many" Survivor
+GameWorld --> TileMap : island.txt
+ShipSpawner --> WavePlan : waves.txt

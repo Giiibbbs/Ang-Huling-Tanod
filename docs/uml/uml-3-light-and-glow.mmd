@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class Light { <<interface>> }
+class GlowSource { <<interface>> }
+Light <|.. Beam
+Light <|.. Lantern
+Light <|.. Flare
+Light <|.. Torch
+GlowSource <|.. Torch
+GlowSource <|.. Lantern
+GlowSource <|.. Flare
+GlowSource <|.. KaInday
+GlowSource <|.. Manananggal
+GlowSource <|.. Punso

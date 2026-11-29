@@ -1,0 +1,17 @@
+classDiagram
+direction TB
+class Defense { <<interface>> }
+class Durable { <<interface>> }
+class Harvestable { <<interface>> }
+Defense <|.. Net
+Defense <|.. Mine
+Defense <|.. PanaTower
+Defense <|.. Torch
+Defense <|.. LapuLapuStone
+Durable <|.. Net
+Durable <|.. PanaTower
+Durable <|.. Torch
+Harvestable <|.. ResourceNode
+Harvestable <|.. FishSchool
+Harvestable <|.. SupplyCrate
+Harvestable <|.. Punso
