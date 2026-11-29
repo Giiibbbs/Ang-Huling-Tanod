@@ -118,6 +118,7 @@ Planned: more defenses on the number keys. Details are in
 | [docs/15-demo-questions.md](docs/15-demo-questions.md) | Questions during the demo, in demo order |
 | [docs/16-technical-explanation.md](docs/16-technical-explanation.md) | Full technical walkthrough: project organization, every important class, simple explanations |
 | [docs/17-demo-script.md](docs/17-demo-script.md) | Word-for-word demo script (Taglish) with sample teacher questions |
+| [docs/18-practice-questions.md](docs/18-practice-questions.md) | 58 practice questions in demo order, with answers |
 | [CREDITS.md](CREDITS.md) | Asset sources, licenses, and AI-assistance disclosure |
 
 ## Project structure
