@@ -11,6 +11,8 @@ the radio alive so the world hears that someone is still here. Survive seven nig
 Final project for **Object-Oriented Programming**, BSIT 3A, University of Batangas Lipa City.
 Final submission: **Nov 30, 2026**. Live demo: **Dec 1, 2026**.
 
+**Download and play:** [Ang Huling Tanod v1.0 (JAR)](https://github.com/Giiibbbs/Ang-Huling-Tanod/releases/latest). Needs Java 8 or newer. Double-click the JAR, or run `java -jar AngHulingTanod.jar`.
+
 ---
 
 ## Status
