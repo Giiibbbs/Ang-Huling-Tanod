@@ -170,4 +170,9 @@ public class FishSchool implements Harvestable {
         }
         g.setTransform(saved);
     }
+
+    @Override
+    public boolean isAtSea() {
+        return true;
+    }
 }

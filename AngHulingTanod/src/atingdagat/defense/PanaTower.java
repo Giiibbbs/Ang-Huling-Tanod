@@ -95,6 +95,11 @@ public class PanaTower implements Defense, Durable {
     }
 
     @Override
+    public boolean isTower() {
+        return true;   // the Raiders shoot at it
+    }
+
+    @Override
     public int getDurability() {
         return durability;
     }

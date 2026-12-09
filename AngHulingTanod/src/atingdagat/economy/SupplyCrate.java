@@ -138,4 +138,9 @@ public class SupplyCrate implements Harvestable {
         g.fillRect(cx, cy - 1, 1, 1);
         g.fillRect(cx, cy + 1, 1, 1);
     }
+
+    @Override
+    public boolean isAtSea() {
+        return true;
+    }
 }

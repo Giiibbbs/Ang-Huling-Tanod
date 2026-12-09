@@ -101,7 +101,7 @@ public class Upgrades {
 
     /** Multiply a harvest time by this. Below 1 means quicker. */
     public double holdMultiplier(Harvestable target) {
-        if (target instanceof FishSchool || target instanceof SupplyCrate) {
+        if (target.isAtSea()) {
             return 1.0 - CAST_SAVING * getLevel(Gear.ROD);
         }
         if (target.getType().getCategory() == ResourceType.Category.ORE) {

@@ -16,7 +16,6 @@ import atingdagat.entities.Migo;
 import atingdagat.entities.Survivor;
 import atingdagat.entities.Tonyo;
 import atingdagat.economy.FishKind;
-import atingdagat.economy.FishSchool;
 import atingdagat.economy.Harvestable;
 import atingdagat.economy.Inventory;
 import atingdagat.economy.ResourceNode;
@@ -231,12 +230,10 @@ public class GameWorld {
         for (int i = ships.size() - 1; i >= 0; i--) {
             Warship ship = ships.get(i);
             ship.update(map, anyLight, defenses);
-            if (ship instanceof Raider) {   // a Raider's gun: draw the shot and show the hit
-                double[] s = ((Raider) ship).takeShot();
-                if (s != null) {
-                    tracers.add(new double[]{s[0], s[1], s[2], s[3], 8});
-                    popups.add(new Popup(s[2], s[3] - 14, "-1", new Color(255, 120, 100)));
-                }
+            double[] s = ship.takeShot();   // a ship with a gun (a Raider) may have fired: draw the shot and show the hit
+            if (s != null) {
+                tracers.add(new double[]{s[0], s[1], s[2], s[3], 8});
+                popups.add(new Popup(s[2], s[3] - 14, "-1", new Color(255, 120, 100)));
             }
             int dealt = ship.takePendingDamage();
             if (dealt > 0) {   // a floating number for every hit, whoever made it
@@ -560,7 +557,7 @@ public class GameWorld {
             return true;
         }
         for (Defense d : defenses) {
-            if (d instanceof Torch && ((Torch) d).lights(x, y)) {
+            if (d.lights(x, y)) {
                 return true;
             }
         }
@@ -583,8 +580,8 @@ public class GameWorld {
             }
         }
         for (Defense d : defenses) {
-            if (d instanceof Torch) {
-                list.add((Torch) d);
+            if (d instanceof GlowSource) {   // any defense that glows (today: the torches)
+                list.add((GlowSource) d);
             }
         }
         return list;
@@ -663,7 +660,7 @@ public class GameWorld {
 
         // The tanod must be close enough. Fish can be reached further (a cast line) than things on land.
         if (under != null) {
-            double reach = (under instanceof FishSchool || under instanceof SupplyCrate) ? Constants.FISH_REACH + upgrades.extraFishReach() : Constants.LAND_REACH;
+            double reach = under.isAtSea() ? Constants.FISH_REACH + upgrades.extraFishReach() : Constants.LAND_REACH;
             if (!inReach(under.getX(), under.getY(), reach)) {
                 if (holdTarget != under) {   // one reminder per spot, not one every frame
                     popups.add(new Popup(under.getX(), under.getY() - 12, "Too far - walk closer", Color.LIGHT_GRAY));
@@ -1454,7 +1451,7 @@ public class GameWorld {
             return;
         }
         double fraction = holdProgress / (double) holdFramesFor(holdTarget);
-        if (holdTarget instanceof FishSchool || holdTarget instanceof SupplyCrate) {   // the fishing line
+        if (holdTarget.isAtSea()) {   // the fishing line
             g.setColor(new Color(255, 255, 255, 120));
             g.drawLine((int) player.getX(), (int) player.getY() - 8, (int) holdTarget.getX(), (int) holdTarget.getY());
         }
