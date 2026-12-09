@@ -841,7 +841,7 @@ NOT also treat it as a click on the map. If you click the panel while holding no
 methods as the keys (`toggleTool`, `repair`, `rewire`, `armorPost`, `upgradeLamp`), so the keys and the panel can never disagree.
 The panel only draws in the day, and **B** hides it.
 
-**The cost label** next to the cursor while placing (`GameWorld.drawBuildGhost`) says the price and what you have.
+**The cost label** next to the cursor while placing (`WorldRenderer.drawBuildGhost`) says the price and what you have. Whether the tile turns green or red comes from `GameWorld.canBuildAt`: the rule stays in the world, and the renderer only shows it.
 
 ---
 

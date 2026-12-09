@@ -5,6 +5,7 @@ import atingdagat.ui.EndingScene;
 import atingdagat.ui.Hud;
 import atingdagat.ui.IntroScene;
 import atingdagat.ui.MarketPanel;
+import atingdagat.ui.WorldRenderer;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -46,6 +47,7 @@ public class GamePanel extends JPanel {
     private final TileMap map = new TileMap(Constants.MAP_FILE);
     private GameWorld world;               // null until the first game starts
     private final Hud hud = new Hud();
+    private final WorldRenderer renderer = new WorldRenderer();   // draws the world; GameWorld only runs it
     private final MarketPanel market = new MarketPanel();
     private EndingScene ending;   // the story shown after surviving night 7
     private final IntroScene intro = new IntroScene();   // the comic shown once when the game starts
@@ -378,7 +380,7 @@ public class GamePanel extends JPanel {
             if (helpReturn == GameState.MENU || world == null) {
                 map.draw(g, frameCount);
             } else {
-                world.draw(g, frameCount);
+                renderer.draw(g, world, frameCount);
             }
             help.draw(g);
             return;
@@ -394,7 +396,7 @@ public class GamePanel extends JPanel {
         // Every other screen shows the world underneath.
         double[] shake = world.getShakeOffset();   // a small shake when something explodes
         g.translate(shake[0], shake[1]);
-        world.draw(g, frameCount);
+        renderer.draw(g, world, frameCount);
         g.translate(-shake[0], -shake[1]);
         if (state == GameState.VICTORY && ending != null) {
             ending.draw(g);   // the ending story has no HUD

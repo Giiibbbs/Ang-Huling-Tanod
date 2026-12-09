@@ -38,16 +38,11 @@ import atingdagat.entities.Skiff;
 import atingdagat.entities.Warship;
 import atingdagat.map.TileMap;
 import atingdagat.ui.Explosion;
-import atingdagat.ui.NightOverlay;
 import atingdagat.ui.Popup;
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Composite;
-import java.awt.Font;
-import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -76,7 +71,6 @@ public class GameWorld {
     private final Post post = new Post(Constants.POST_COL, Constants.POST_ROW);
     private final Radio radio = new Radio();
     private final Beam beam = new Beam(lighthouse.getLampX(), lighthouse.getLampY());
-    private final NightOverlay overlay = new NightOverlay();
     private double forcedDarkness = -1;               // the ending scene sets this (-1 = follow the day cycle)
 
     // The walking tanod, and the lights that make ships visible at night
@@ -373,20 +367,6 @@ public class GameWorld {
         return new double[]{(shakeRandom.nextDouble() * 2 - 1) * strength, (shakeRandom.nextDouble() * 2 - 1) * strength};
     }
 
-    /** A white flash when a ship is hit, and a bright ring around any ship the beam is lighting. */
-    private void drawShipFeel(Graphics2D g, Warship ship) {
-        double flash = ship.getFlash();
-        if (flash > 0) {
-            g.setColor(new Color(255, 255, 255, (int) (200 * flash)));
-            g.fillOval((int) ship.getX() - 11, (int) ship.getY() - 8, 22, 16);
-        }
-        if (ship.isLit() && beam.isOn() && beam.lights(ship.getX(), ship.getY())) {
-            int pulse = 120 + (int) (Math.sin(frame * 0.25) * 50);
-            g.setColor(new Color(255, 240, 160, pulse));
-            g.drawOval((int) ship.getX() - 15, (int) ship.getY() - 11, 30, 22);
-        }
-    }
-
     private void updateDefenses() {
         for (Defense d : defenses) {
             d.update(ships);
@@ -564,8 +544,8 @@ public class GameWorld {
         return false;
     }
 
-    /** The lantern and all torches, for the night drawing. */
-    private ArrayList<GlowSource> glowSources() {
+    /** Everything that glows at night (the lantern, a landed flare, torches...), for WorldRenderer. */
+    public ArrayList<GlowSource> getGlowSources() {
         ArrayList<GlowSource> list = new ArrayList<>();
         list.add(lantern);
         if (flare != null && flare.hasLanded()) {
@@ -585,6 +565,26 @@ public class GameWorld {
             }
         }
         return list;
+    }
+
+    /**
+     * Can the current tool build on tile (col, row) right now? The right ground, room left under the
+     * limit, enough materials, and within the tanod's reach. WorldRenderer colors the build ghost with it.
+     */
+    public boolean canBuildAt(int col, int row) {
+        boolean ok;
+        if (tool == Tool.NET) {
+            ok = canPlaceNet(col, row) && inventory.has(ResourceType.BAMBOO, Net.COST_BAMBOO);
+        } else if (tool == Tool.MINE) {
+            ok = canPlaceMine(col, row) && inventory.has(ResourceType.NICKEL, Mine.COST_NICKEL);
+        } else if (tool == Tool.PANA) {
+            ok = canPlaceTorch(col, row) && panaCount() < Constants.PANA_MAX
+                    && inventory.has(ResourceType.BAMBOO, Constants.PANA_COST_BAMBOO);
+        } else {
+            ok = canPlaceTorch(col, row) && torchCount() < Constants.TORCH_MAX
+                    && inventory.has(ResourceType.BAMBOO, Constants.TORCH_COST_BAMBOO);
+        }
+        return ok && tileInBuildReach(col, row);
     }
 
     /** Is the point (x, y) within "radius" pixels of the tanod's feet? */
@@ -1361,159 +1361,112 @@ public class GameWorld {
     }
 
     // ------------------------------------------------------------------
-    // DRAW (the world only; the HUD is drawn on top by Hud)
-    // ------------------------------------------------------------------
-
-    public void draw(Graphics2D g, int frameCount) {
-        double darkness = forcedDarkness >= 0 ? forcedDarkness : cycle.getDarkness();
-
-        map.draw(g, frameCount);
-
-        for (ResourceNode node : nodes) {
-            node.draw(g, frameCount);
-        }
-        sea.draw(g, frameCount);
-        for (Defense d : defenses) {
-            d.draw(g, frameCount);
-        }
-        punso.draw(g, frameCount);
-        for (Bangka boat : boats) {
-            boat.draw(g, frameCount);
-        }
-        post.draw(g, frameCount, !radio.isSilent());
-        for (Survivor sv : survivors) {
-            sv.draw(g, frameCount);
-        }
-        lighthouse.draw(g, darkness > 0.5);
-        player.draw(g, frameCount);
-        for (Warship ship : ships) {
-            ship.draw(g, darkness);
-            drawShipFeel(g, ship);
-        }
-
-        // Where a net would go (day only)
-        if (tool != Tool.HARVEST && !cycle.isNight()) {
-            drawBuildGhost(g);
-        }
-
-        // The darkness and the light inside it
-        ArrayList<GlowSource> glows = glowSources();
-        overlay.draw(g, beam, darkness, glows);
-        if (darkness > 0.01) {
-            Composite old = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) darkness));
-            beam.drawLight(g);
-            for (GlowSource glow : glows) {
-                NightOverlay.drawWarmth(g, glow);
-            }
-            g.setComposite(old);
-        }
-
-        // The gun's shot (on top of the darkness so it is seen)
-        if (shotTimer > 0) {
-            g.setColor(new Color(255, 235, 150, 60 + shotTimer * 25));
-            g.setStroke(new BasicStroke(1.5f));
-            g.drawLine((int) player.getX(), (int) player.getY() - 6, (int) shotX, (int) shotY);
-            g.setStroke(new BasicStroke(1f));
-        }
-
-        for (double[] t : tracers) {   // a Raider's shot, bright for a few frames
-            g.setColor(new Color(255, 170, 80, 40 + (int) t[4] * 25));
-            g.setStroke(new BasicStroke(1.5f));
-            g.drawLine((int) t[0], (int) t[1], (int) t[2], (int) t[3]);
-            g.setStroke(new BasicStroke(1f));
-            g.setColor(new Color(255, 230, 160, 40 + (int) t[4] * 25));
-            g.fillOval((int) t[0] - 3, (int) t[1] - 3, 6, 6);   // the muzzle flash shows where it is
-        }
-        if (flare != null) {
-            flare.draw(g, frameCount);
-        }
-        if (repairTarget != null) {   // a green line to what you are mending, filling as the point completes
-            double f = repairProgress / (double) Constants.REPAIR_FRAMES;
-            g.setColor(new Color(150, 240, 150, 150));
-            g.drawLine((int) player.getX(), (int) player.getY() - 4,
-                    (int) (player.getX() + (repairTarget.getCenterX() - player.getX()) * f),
-                    (int) (player.getY() - 4 + (repairTarget.getCenterY() - player.getY() + 4) * f));
-        }
-
-        drawHoldRing(g);
-        for (Explosion e : explosions) {
-            e.draw(g);
-        }
-        for (Popup p : popups) {
-            p.draw(g);
-        }
-    }
-
-    /** The ring that fills while you hold the mouse on something. */
-    private void drawHoldRing(Graphics2D g) {
-        if (holdTarget == null || holdProgress <= 0) {
-            return;
-        }
-        double fraction = holdProgress / (double) holdFramesFor(holdTarget);
-        if (holdTarget.isAtSea()) {   // the fishing line
-            g.setColor(new Color(255, 255, 255, 120));
-            g.drawLine((int) player.getX(), (int) player.getY() - 8, (int) holdTarget.getX(), (int) holdTarget.getY());
-        }
-        int r = 11;
-        int x = (int) holdTarget.getX() - r;
-        int y = (int) holdTarget.getY() - r;
-        g.setStroke(new BasicStroke(3f));
-        g.setColor(new Color(0, 0, 0, 110));
-        g.drawOval(x, y, r * 2, r * 2);
-        g.setColor(holdTarget.getType().getColor().brighter());
-        g.drawArc(x, y, r * 2, r * 2, 90, (int) (-360 * Math.min(1.0, fraction)));
-        g.setStroke(new BasicStroke(1f));
-    }
-
-    private void drawBuildGhost(Graphics2D g) {
-        int col = mouseX / Constants.TILE_SIZE;
-        int row = mouseY / Constants.TILE_SIZE;
-        if (mouseX < 0 || mouseY < 0) {
-            return;
-        }
-        boolean ok;
-        if (tool == Tool.NET) {
-            ok = canPlaceNet(col, row) && inventory.has(ResourceType.BAMBOO, Net.COST_BAMBOO);
-        } else if (tool == Tool.MINE) {
-            ok = canPlaceMine(col, row) && inventory.has(ResourceType.NICKEL, Mine.COST_NICKEL);
-        } else if (tool == Tool.PANA) {
-            ok = canPlaceTorch(col, row) && panaCount() < Constants.PANA_MAX
-                    && inventory.has(ResourceType.BAMBOO, Constants.PANA_COST_BAMBOO);
-        } else {
-            ok = canPlaceTorch(col, row) && torchCount() < Constants.TORCH_MAX
-                    && inventory.has(ResourceType.BAMBOO, Constants.TORCH_COST_BAMBOO);
-        }
-        ok = ok && tileInBuildReach(col, row);
-        // A faint circle shows how far the tanod can build.
-        g.setColor(new Color(255, 255, 255, 40));
-        int r = (int) Constants.BUILD_REACH;
-        g.drawOval((int) player.getX() - r, (int) player.getY() - r, r * 2, r * 2);
-        g.setColor(ok ? new Color(120, 255, 140, 90) : new Color(255, 90, 80, 90));
-        g.fillRect(col * Constants.TILE_SIZE, row * Constants.TILE_SIZE, Constants.TILE_SIZE, Constants.TILE_SIZE);
-
-        // What it costs and what you have, next to the cursor
-        String label;
-        if (tool == Tool.NET) {
-            label = "Net " + Net.COST_BAMBOO + " bamboo (you have " + inventory.get(ResourceType.BAMBOO) + ")";
-        } else if (tool == Tool.MINE) {
-            label = "Mine " + Mine.COST_NICKEL + " nickel (you have " + inventory.get(ResourceType.NICKEL) + ")";
-        } else if (tool == Tool.PANA) {
-            label = "Pana tower " + Constants.PANA_COST_BAMBOO + " bamboo (you have " + inventory.get(ResourceType.BAMBOO) + ")";
-        } else {
-            label = "Parol " + Constants.TORCH_COST_BAMBOO + " bamboo (you have " + inventory.get(ResourceType.BAMBOO) + ")";
-        }
-        g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 9));
-        int lx = Math.min(mouseX + 12, Constants.INTERNAL_WIDTH - g.getFontMetrics().stringWidth(label) - 6);
-        g.setColor(new Color(0, 0, 0, 170));
-        g.fillRoundRect(lx - 3, mouseY - 16, g.getFontMetrics().stringWidth(label) + 6, 12, 4, 4);
-        g.setColor(ok ? new Color(190, 255, 200) : new Color(255, 190, 170));
-        g.drawString(label, lx, mouseY - 7);
-    }
-
-    // ------------------------------------------------------------------
     // GETTERS (the HUD reads these)
     // ------------------------------------------------------------------
+
+    // What WorldRenderer reads to draw the world. Lists are handed out read-only
+    // (Collections.unmodifiableList), so drawing can never change the game by accident.
+
+    public TileMap getMap() {
+        return map;
+    }
+
+    /** How dark it is, 0 (day) to 1 (night). The ending scene can force a value. */
+    public double getDarkness() {
+        return forcedDarkness >= 0 ? forcedDarkness : cycle.getDarkness();
+    }
+
+    /** The world's own frame counter (it only counts while the game runs). */
+    public int getFrame() {
+        return frame;
+    }
+
+    public List<ResourceNode> getNodes() {
+        return Collections.unmodifiableList(nodes);
+    }
+
+    public SeaLife getSea() {
+        return sea;
+    }
+
+    public List<Defense> getDefenses() {
+        return Collections.unmodifiableList(defenses);
+    }
+
+    public List<Bangka> getBoats() {
+        return Collections.unmodifiableList(boats);
+    }
+
+    public Lighthouse getLighthouse() {
+        return lighthouse;
+    }
+
+    public List<Warship> getShips() {
+        return Collections.unmodifiableList(ships);
+    }
+
+    /** Frames left to draw the tanod's last gunshot (0 = nothing to draw). */
+    public int getShotTimer() {
+        return shotTimer;
+    }
+
+    public double getShotX() {
+        return shotX;
+    }
+
+    public double getShotY() {
+        return shotY;
+    }
+
+    /** Raider shots still on screen: {fromX, fromY, toX, toY, framesLeft}. */
+    public List<double[]> getTracers() {
+        return Collections.unmodifiableList(tracers);
+    }
+
+    /** The flare in the air or burning, or null. */
+    public Flare getFlare() {
+        return flare;
+    }
+
+    /** What the tanod is mending right now (hold X), or null. */
+    public Durable getRepairTarget() {
+        return repairTarget;
+    }
+
+    /** How far the current repair point has come, 0 to 1. */
+    public double getRepairFraction() {
+        return repairProgress / (double) Constants.REPAIR_FRAMES;
+    }
+
+    /** What the mouse is being held on, or null. */
+    public Harvestable getHoldTarget() {
+        return holdTarget;
+    }
+
+    /** How full the hold ring is, 0 to 1 (0 when nothing is being held). */
+    public double getHoldFraction() {
+        if (holdTarget == null || holdProgress <= 0) {
+            return 0;
+        }
+        return holdProgress / (double) holdFramesFor(holdTarget);
+    }
+
+    public List<Explosion> getExplosions() {
+        return Collections.unmodifiableList(explosions);
+    }
+
+    public List<Popup> getPopups() {
+        return Collections.unmodifiableList(popups);
+    }
+
+    /** Where the mouse is, in game pixels. */
+    public int getMouseX() {
+        return mouseX;
+    }
+
+    public int getMouseY() {
+        return mouseY;
+    }
 
     public DayCycle getCycle() {
         return cycle;

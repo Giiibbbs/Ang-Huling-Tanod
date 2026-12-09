@@ -39,7 +39,7 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | `Main.java` | Starts the program. Creates the window on Swing's own thread | `GameFrame` |
 | `GameFrame.java` | The window. Resizable, centered, holds the panel | `GamePanel`, `Constants` |
 | `GamePanel.java` | The game loop (60 times a second), scaling to fit the window, every key and the mouse, the current screen. Starts a `GameWorld`. Test keys: J, K, H, L, N, E | `GameWorld`, `Hud`, `TileMap` |
-| `GameWorld.java` | One run of the game: the rules, nets, resources, post, radio, clicks. It hands ship spawning, messages and sea life to the three classes below | Almost everything |
+| `GameWorld.java` | One run of the game: the rules, nets, resources, post, radio, clicks. It hands ship spawning, messages and sea life to the three classes below, and drawing to `ui/WorldRenderer` | Almost everything |
 | `ShipSpawner.java` | Builds each night's queue of ships and sends them in pulses from different sides; applies the night's Twist | `WavePlan`, `Twist`, `Warship` subclasses |
 | `IntroScene.java` (in `ui/`) | The opening comic: 6 pictures, captions, fade and zoom. ENTER next, ESC skip | `ImageIO`, `res/intro/panel1..6.png` |
 | `Announcer.java` | The big banner and the story card (text plus a fade-out timer) | `Constants` |
@@ -119,6 +119,7 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | File | What it does | Depends on |
 |---|---|---|
 | `NightOverlay.java` | Paints the darkness (stronger at night, lighter at dusk and dawn) and cuts the beam-shaped hole in it | `Beam`, `Constants` |
+| `WorldRenderer.java` | Draws the world: island, sea, defenses, ships, people, the darkness and the lights, the build ghost and the hold ring. It only reads the world (moved out of `GameWorld` on Dec 9, 2026) | `GameWorld`, `NightOverlay` |
 | `Hud.java` | The top bar (night, resources, post and radio bars), the hint line, the phase banner | `GameWorld` |
 | `MarketPanel.java` | The WORKSHOP on the left: BUILD and UPGRADES tabs, clickable rows, the crew strip | `GameWorld` |
 | `EndingScene.java` | The ending: lights across the sea, the helicopter, the title card | `TileMap`, `Survivor` |
