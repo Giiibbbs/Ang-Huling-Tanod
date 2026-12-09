@@ -193,7 +193,7 @@ An **enum**: `INTRO, MENU, PLAY, HELP, PAUSE, NAME, GAME_OVER, VICTORY`. The gam
 - `DAY`: banner, pay the survivors (`payCrew`), maybe a duwende gift.
 - `DUSK`: banner, and the radio catches a voice from `voices.txt` (`tellStory`).
 - `NIGHT`: survivors' new night, clear fish and crates, **`spawner.startNight(night)`**, apply the twist (fog shortens the beam to 70%), banner.
-- `DAWN`: beam back to normal, **everything `Durable` wears by 1**, banner, `sendBangka` (a survivor arrives), `monsterEvent`.
+- `DAWN`: beam back to normal, **everything `Durable` wears by 1**, banner, `sendBangka` (a survivor arrives), `folklore.dawnEvent` (the folklore story events, in `FolkloreEvents`).
 - After the switch: if `cycle.isFinished()` the outcome becomes `WON`.
 
 **`checkNightOver()`**: night ends when the spawner has sent everything (`allSpawned()`) **and** `ships.isEmpty()`. Then `onPhaseChange(cycle.advance())`.

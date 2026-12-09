@@ -1,6 +1,5 @@
 package atingdagat.core;
 
-import atingdagat.defense.LapuLapuStone;
 import atingdagat.defense.Defense;
 import atingdagat.defense.Durable;
 import atingdagat.defense.Mine;
@@ -83,10 +82,9 @@ public class GameWorld {
     // Things that come and go
     private final ArrayList<Warship> ships = new ArrayList<>();
     private final ArrayList<Defense> defenses = new ArrayList<>();
-    private final LapuLapuStone statue = new LapuLapuStone(Constants.STATUE_COL, Constants.STATUE_ROW);
-    private int giftDay = 0;
     private int wiring = 0;   // copper rewiring level: wider torch light
-    private final Punso punso = new Punso(Constants.PUNSO_COL, Constants.PUNSO_ROW);
+    private final FolkloreEvents folklore;   // the Lapu-Lapu stone, the duwende and the manananggal
+    private final Punso punso;               // the duwende's mound (owned by folklore; kept here because harvesting asks about it)
     private final ArrayList<ResourceNode> nodes;
     private final SeaLife sea;   // the fish schools and the supply crates
     private final ArrayList<Survivor> survivors = new ArrayList<>();   // people who joined the post (a mix of subclasses)
@@ -138,7 +136,10 @@ public class GameWorld {
         this.spawner = new ShipSpawner(plan, random);
         this.sea = new SeaLife(map, random);
         this.nodes = ResourceNode.load(Constants.NODES_FILE, map);
-        defenses.add(statue);
+        this.folklore = new FolkloreEvents(post, radio, inventory, sea, announcer, survivors, popups, random,
+                type -> oreLeftOnMap(type));
+        this.punso = folklore.getPunso();
+        defenses.add(folklore.getStatue());
         inventory.add(ResourceType.BAMBOO, Constants.START_BAMBOO);
         sea.startWithFish(6);
         showBanner("DAY 1");
@@ -423,7 +424,7 @@ public class GameWorld {
             case DAY:
                 showBanner("DAY " + cycle.getNight());
                 payCrew();
-                duwendeGift();
+                folklore.morningGift();
                 break;
             case DUSK:
                 showBanner("DUSK - get ready");
@@ -458,7 +459,7 @@ public class GameWorld {
                 }
                 showBanner("DAWN - repair and rebuild");
                 sendBangka(cycle.getNight());
-                monsterEvent(cycle.getNight());
+                folklore.dawnEvent(cycle.getNight());
                 break;
         }
         if (cycle.isFinished() && outcome == Outcome.PLAYING) {
@@ -706,7 +707,7 @@ public class GameWorld {
 
     private void collect(Harvestable target) {
         if (target instanceof Punso) {
-            giveGift();
+            folklore.giveGift();
             return;
         }
         ResourceType carried = target.getType().getStock();   // a tree gives bamboo
@@ -1043,112 +1044,16 @@ public class GameWorld {
     }
 
     // ------------------------------------------------------------------
-    // FOLKLORE ALLIES (story events at dawn): the Lapu-Lapu stone, the duwende, then the manananggal
+    // FOLKLORE: the story allies and their dawn events live in FolkloreEvents; the world only calls them
     // ------------------------------------------------------------------
-
-    private void monsterEvent(int night) {
-        if (night == Constants.DUWENDE_NIGHT) {
-            punso.stir();
-            tellStory("A small mound on the west shore",
-                    "Tabi-tabi po. Something tiny watches from the punso. Hold the mouse on it to leave a gift: "
-                            + Constants.DUWENDE_GIFT_BAMBOO + " bamboo.");
-        }
-        if (night == Constants.STATUE_NIGHT) {
-            tellStory("The stone on the northeast islet",
-                    "Lapu-Lapu stopped the invaders once. The old people say he was turned to stone, not killed. Some say he is only sleeping.");
-        } else if (night == Constants.MANANANGGAL_NIGHT && !hasManananggal()) {
-            survivors.add(newManananggal(-30, post.getY() - 50));
-            Survivor she = survivors.get(survivors.size() - 1);
-            tellStory(she.getArrivalTitle(), she.getArrivalLine());
-        }
-    }
-
-    private boolean hasManananggal() {
-        for (Survivor sv : survivors) {
-            if (sv instanceof Manananggal) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private Manananggal newManananggal(double startX, double startY) {
-        return new Manananggal(startX, startY, post.getX() + 30, post.getY() - 26);
-    }
 
     private void tellStory(String title, String text) {
         announcer.story(title, text, 8);
     }
 
-    /** The hold on the punso is full: pay the gift of bamboo. Not enough: nothing is taken. */
-    private void giveGift() {
-        if (!punso.isAvailable()) {
-            return;
-        }
-        if (!inventory.spend(ResourceType.BAMBOO, Constants.DUWENDE_GIFT_BAMBOO)) {
-            popups.add(new Popup(punso.getX(), punso.getY() - 26,
-                    "He wants " + Constants.DUWENDE_GIFT_BAMBOO + " bamboo", new Color(255, 160, 130)));
-            return;
-        }
-        punso.wake();
-        popups.add(new Popup(punso.getX(), punso.getY() - 26, "The duwende smiles", new Color(255, 215, 120)));
-        tellStory("The duwende is pleased", "\"Salamat sa paggalang. Every morning I will leave you something from under the earth.\"");
-    }
-
-    /**
-     * Every morning an awake duwende leaves a different gift, in a four-day rotation, so he is useful at every stage:
-     * ore (the one you have least of, sometimes gold), two fruits (meals), a supply crate, or a mended post and radio.
-     */
-    private void duwendeGift() {
-        if (!punso.isAwake()) {
-            return;
-        }
-        String text;
-        Color color = new Color(255, 225, 140);
-        switch (giftDay++ % 4) {
-            case 0:
-                ResourceType gift;
-                if (random.nextInt(100) < 15) {
-                    gift = ResourceType.GOLD;
-                } else {
-                    gift = ResourceType.COPPER;
-                    ResourceType[] ores = {ResourceType.NICKEL, ResourceType.CHROMITE};
-                    for (ResourceType ore : ores) {
-                        if (inventory.get(ore) < inventory.get(gift)) {
-                            gift = ore;
-                        }
-                    }
-                }
-                inventory.add(gift, 1);
-                text = "+1 " + gift.getLabel();
-                color = gift.getColor();
-                break;
-            case 1:
-                inventory.add(ResourceType.FRUIT, 2);
-                text = "+2 Fruit (meals)";
-                color = ResourceType.FRUIT.getColor();
-                break;
-            case 2:
-                sea.spawnCrate(type -> oreLeftOnMap(type));
-                text = "A crate washes ashore";
-                break;
-            default:
-                post.repair(4);
-                radio.restore(3);
-                text = "Post and radio mended";
-                color = new Color(160, 230, 160);
-                break;
-        }
-        popups.add(new Popup(punso.getX(), punso.getY() - 26, text + " (duwende)", color));
-    }
-
     /** Test key H: wake the duwende, and bring the manananggal right now. */
     public void testMonsters() {
-        punso.wake();
-        if (!hasManananggal()) {
-            survivors.add(newManananggal(post.getX() + 30, post.getY() - 26));
-        }
-        tellStory("Allies of the old stories", "The duwende gives gifts. The manananggal hunts at night.");
+        folklore.testAllies();
     }
 
     public RadioVoices getVoices() {
@@ -1158,6 +1063,10 @@ public class GameWorld {
     public Punso getPunso() {
         return punso;
     }
+
+    // ------------------------------------------------------------------
+    // SURVIVOR ARRIVALS (a bangka brings one at dawn after nights 2, 4 and 6)
+    // ------------------------------------------------------------------
 
     /** Which survivor comes after this night? 0, 1 or 2, or -1 if none. */
     private int arrivalIndex(int night) {
@@ -1241,6 +1150,10 @@ public class GameWorld {
     public double getStoryFade() {
         return announcer.getStoryFade();
     }
+
+    // ------------------------------------------------------------------
+    // THE GUN, REPAIRS, AND SPENDING ORE (keys R, C, V, G)
+    // ------------------------------------------------------------------
 
     /** Click a LIT ship to shoot it. You cannot hit what the beam has not found. */
     private void fire(int x, int y) {

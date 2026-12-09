@@ -4,7 +4,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 
 ## 1. Unit tests (JUnit 4, in the `test` folder)
 
-51 small tests of the game rules, written with **JUnit 4**, the standard Java testing library. NetBeans includes it, so there is nothing to download. Each test class sits in the same package as the class it tests (for example `test/atingdagat/core/HighScoresTest.java` tests `src/atingdagat/core/HighScores.java`), so it can call the class directly.
+60 small tests of the game rules, written with **JUnit 4**, the standard Java testing library. NetBeans includes it, so there is nothing to download. Each test class sits in the same package as the class it tests (for example `test/atingdagat/core/HighScoresTest.java` tests `src/atingdagat/core/HighScores.java`), so it can call the class directly.
 
 | Test class | What is checked |
 |---|---|
@@ -12,6 +12,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 | `core/HighScoresTest` | a missing file gives an empty table, keeps only 5, a 0-night run does not qualify, saved and loaded again, damaged lines skipped, the folder is created, old scores are brought over once and ignored after |
 | `core/DayCycleTest` | starts on day 1, the day lasts 4500 frames, dusk follows, ends after night 7, endless mode keeps going |
 | `core/WavePlanTest` | the real file has ships, good lines and the optional columns are read, broken lines keep the defaults, a missing file still gives waves, endless fleets grow and speed up but never below 60% |
+| `core/FolkloreEventsTest` | the duwende stirs after night 1, a gift without enough bamboo takes nothing, a full gift wakes him, no gift before he stirs, morning gifts rotate (ore, fruit, crate, mending), the statue story, the manananggal joins only once, other dawns are quiet |
 | `core/TwistTest` | night 1 has no rule, every later night (up to 40) has one |
 | `economy/InventoryTest` | add, get, spend, spend too much fails, bamboo is capped at 30 |
 | `economy/HarvestableTest` | fish and crates are at sea, land nodes are not |
@@ -28,7 +29,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 
 The tests are not part of the JAR, so the game does not change.
 
-Result on Dec 9, 2026: 51 passed, 0 failed (48, plus 3 for `WorldRenderer`). Before that, the project had 29 checks in a plain `GameTests.java` with no library; they were all moved into the JUnit classes above, and 19 new tests were added.
+Result on Dec 9, 2026: 60 passed, 0 failed (48, plus 3 for `WorldRenderer` and 9 for `FolkloreEvents`). Before that, the project had 29 checks in a plain `GameTests.java` with no library; they were all moved into the JUnit classes above, and 19 new tests were added.
 
 ## 2. Bot playthroughs (headless, no window)
 

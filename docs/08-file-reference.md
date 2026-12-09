@@ -44,6 +44,7 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | `IntroScene.java` (in `ui/`) | The opening comic: 6 pictures, captions, fade and zoom. ENTER next, ESC skip | `ImageIO`, `res/intro/panel1..6.png` |
 | `Announcer.java` | The big banner and the story card (text plus a fade-out timer) | `Constants` |
 | `SeaLife.java` | The fish schools and supply crates: spawn, move, remove, draw, find what is under the mouse | `TileMap`, `FishSchool`, `SupplyCrate` |
+| `FolkloreEvents.java` | The allies from the old stories: owns the Lapu-Lapu stone and the punso, tells the dawn story events, takes the duwende's gift and gives his morning gifts, brings the manananggal (moved out of `GameWorld` on Dec 9, 2026) | `Post`, `Radio`, `Inventory`, `SeaLife`, `Announcer` |
 | `DayCycle.java` | The clock: night number, phase, how dark it is | `Phase`, `Constants` |
 | `Phase.java` | The list DAY, DUSK, NIGHT, DAWN | (none) |
 | `ScoreEntry.java` | One high-score line (name, nights survived, Post health); `Comparable` so a list sorts best-first | `Comparable<ScoreEntry>` |
