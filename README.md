@@ -114,7 +114,7 @@ Planned: more defenses on the number keys. Details are in
 | [docs/09-build-story.md](docs/09-build-story.md) | Why we built it this way, step by step, for beginners |
 | [docs/10-complete-guide.md](docs/10-complete-guide.md) | **Start here if you are new.** Tools, every folder, how it runs, recipes, glossary |
 | [docs/11-future-improvements.md](docs/11-future-improvements.md) | Ideas we cut or have not built yet (day squall, the Bakunawa and how to bring it back, Filipino touches) |
-| [docs/12-testing.md](docs/12-testing.md) | Proof of testing: 48 JUnit tests, bot results, and what is NOT tested |
+| [docs/12-testing.md](docs/12-testing.md) | Proof of testing: 51 JUnit tests, bot results, and what is NOT tested |
 | [docs/13-lessons-audit.md](docs/13-lessons-audit.md) | What the code uses vs. what the lessons taught |
 | [docs/14-defense-cheat-sheet.md](docs/14-defense-cheat-sheet.md) | OOP concepts with a real example from the game each |
 | [docs/15-demo-questions.md](docs/15-demo-questions.md) | Questions during the demo, in demo order |
@@ -131,7 +131,7 @@ Ang-Huling-Tanod/
 ├── CREDITS.md
 ├── docs/
 └── AngHulingTanod/            NetBeans project
-    ├── test/atingdagat/       JUnit tests (48, see docs/12-testing.md)
+    ├── test/atingdagat/       JUnit tests (51, see docs/12-testing.md)
     └── src/atingdagat/
         ├── core/              Main, GameFrame, GamePanel, GameWorld, ShipSpawner, SeaLife, Announcer, DayCycle, Phase, WavePlan, GameState, Constants
         ├── map/               TileMap (island and sea)

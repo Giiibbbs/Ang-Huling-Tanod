@@ -4,7 +4,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 
 ## 1. Unit tests (JUnit 4, in the `test` folder)
 
-48 small tests of the game rules, written with **JUnit 4**, the standard Java testing library. NetBeans includes it, so there is nothing to download. Each test class sits in the same package as the class it tests (for example `test/atingdagat/core/HighScoresTest.java` tests `src/atingdagat/core/HighScores.java`), so it can call the class directly.
+51 small tests of the game rules, written with **JUnit 4**, the standard Java testing library. NetBeans includes it, so there is nothing to download. Each test class sits in the same package as the class it tests (for example `test/atingdagat/core/HighScoresTest.java` tests `src/atingdagat/core/HighScores.java`), so it can call the class directly.
 
 | Test class | What is checked |
 |---|---|
@@ -20,6 +20,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 | `defense/DefenseDefaultsTest` | a torch lights near it and not far away, a net gives no light, torches and Pana towers are towers, nets and mines are not, every tower is Durable |
 | `entities/BeamTest` | angle differences, turning the short way across 0 degrees, the answer always between -pi and pi |
 | `entities/WarshipTest` | a skiff has no gun, a Raider that has not fired has no shot |
+| `ui/WorldRendererTest` | a new world draws, a dark world with the build ghost draws, the lists the renderer reads cannot be changed |
 
 `core/test-waves.txt` is a small waves file with good and broken lines, used only by `WavePlanTest`. The high-score tests use temporary folders, never the player's real scores.
 
@@ -27,7 +28,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 
 The tests are not part of the JAR, so the game does not change.
 
-Result on Dec 9, 2026: 48 passed, 0 failed. Before that, the project had 29 checks in a plain `GameTests.java` with no library; they were all moved into the JUnit classes above, and 19 new tests were added.
+Result on Dec 9, 2026: 51 passed, 0 failed (48, plus 3 for `WorldRenderer`). Before that, the project had 29 checks in a plain `GameTests.java` with no library; they were all moved into the JUnit classes above, and 19 new tests were added.
 
 ## 2. Bot playthroughs (headless, no window)
 
