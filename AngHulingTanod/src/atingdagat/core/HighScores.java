@@ -1,6 +1,7 @@
 package atingdagat.core;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -12,7 +13,8 @@ import java.util.List;
 /**
  * HighScores.java
  *
- * The top runs, kept in a plain text file (highscores.txt, one ScoreEntry per line) next to the game.
+ * The top runs, kept in a plain text file (highscores.txt, one ScoreEntry per line) in the player's
+ * own folder (Constants.SCORE_FOLDER), so the scores stay put wherever the game is run from.
  * File I/O: the file is read when the game starts and written every time a new score is added.
  * Data structure: an ArrayList of ScoreEntry, kept sorted (best first) and cut to MAX_SCORES.
  *
@@ -29,7 +31,12 @@ public class HighScores {
     }
 
     private void load() {
-        try (BufferedReader in = new BufferedReader(new FileReader(path))) {
+        // First run after the move: bring over the scores v1.0 kept next to the game.
+        String from = path;
+        if (!new File(path).exists() && new File(Constants.OLD_SCORE_FILE).exists()) {
+            from = Constants.OLD_SCORE_FILE;
+        }
+        try (BufferedReader in = new BufferedReader(new FileReader(from))) {
             String line;
             while ((line = in.readLine()) != null) {
                 ScoreEntry entry = ScoreEntry.fromLine(line);
@@ -44,6 +51,10 @@ public class HighScores {
     }
 
     private void save() {
+        File parent = new File(path).getParentFile();
+        if (parent != null) {
+            parent.mkdirs();   // makes the .anghulingtanod folder the first time; does nothing if it exists
+        }
         try (PrintWriter out = new PrintWriter(new FileWriter(path))) {
             for (ScoreEntry entry : entries) {
                 out.println(entry.toLine());
