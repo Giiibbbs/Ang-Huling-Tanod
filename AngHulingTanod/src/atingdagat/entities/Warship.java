@@ -238,6 +238,14 @@ public abstract class Warship {
         return dx * dx + dy * dy <= r * r;
     }
 
+    /**
+     * The shot this ship fired this frame (from x, from y, to x, to y), or null. Most ships have no gun,
+     * so they answer null. A Raider overrides this, so GameWorld can draw any ship's shot with no cast.
+     */
+    public double[] takeShot() {
+        return null;
+    }
+
     /** How big the click target is. Long ships override this, so you can hit the bow and the stern too. */
     protected double getHitRadius() {
         return HIT_RADIUS;

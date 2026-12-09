@@ -1,181 +1,261 @@
-# 19 - Comic review (Demo section 2), line by line
+# 19 - Comic (Demo section 2): 10 parts, each one separate
 
-Not a summary. This is a **review sheet** for section 2 of `docs/17-demo-script.md`. Study order: A (where things are) → B (the story in plain words) → C (keys and transition, slowly) → D (IntroScene walk) → E (questions).
+Each part has the same four boxes, so you can study one part at a time:
+- **WHERE:** file and line numbers to open (Ctrl+Shift+O in NetBeans to open a file by name; Ctrl+F for a method).
+- **WHAT IT IS:** the plain-words meaning.
+- **SAY TO SIR:** what you say, in Taglish, as if he is in front of you.
+- **IF HE ASKS:** the likely follow-up and the short answer.
+
+Files: `ui/IntroScene.java` (called **IS**) and `core/GamePanel.java` (called **GP**). Pictures: `res/intro/panel1.png` to `panel6.png`.
+*(Line numbers can shift a little if you edit. Use Ctrl+F on the method name.)*
 
 ---
 
-## A. WHERE TO SEE IT (open these in NetBeans)
+## PART 1. The comic and its files (overview)
 
-Press **Ctrl+Shift+O** (Go to File) and type the file name.
+**WHERE:** IS lines 16-30 (the comment at the top), the whole `IntroScene.java`; pictures in `src > atingdagat > res > intro`.
 
-| What | File | Lines |
+**WHAT IT IS:** The comic is a flipbook: 6 pictures + 6 captions. One class, `IntroScene`, runs it. The pictures have **no text**; the code draws the captions.
+
+**SAY TO SIR:** "Sir, bago po ang menu, may anim na panel na comic. Ang code po ay nasa `IntroScene.java`, at ang mga larawan ay nasa `res/intro`, `panel1` hanggang `panel6`. Walang text sa loob ng larawan. Ang caption ay dinodrowing ng code, kaya kung may typo, isang linya lang ang babaguhin."
+
+**IF HE ASKS:** *"Who made the pictures?"* "AI image tool po, si Jaron ang nag-prompt. Nakalista sa `CREDITS.md`."
+
+---
+
+## PART 2. Imports (the top of the file)
+
+**WHERE:** IS lines 1-14.
+
+**WHAT IT IS:** `package` = the folder this file lives in (`atingdagat.ui`). Each `import` borrows one tool:
+
+| Import | Plain meaning | Used for |
 |---|---|---|
-| The comic class | `ui/IntroScene.java` | whole file (195 lines) |
-| Pictures | `res/intro/panel1.png` ... `panel6.png` | (Projects tree: `src > atingdagat > res > intro`) |
-| Constants (time, fade, zoom) | `IntroScene.java` | 32–34 |
-| Fonts | `IntroScene.java` | 36–39 |
-| `ENGLISH[]` and `FILIPINO[]` text | `IntroScene.java` | 42–57 |
-| Variables `panels`, `index`, `timer`, `finished` | `IntroScene.java` | 59–62 |
-| Constructor (loads 6 pictures) | `IntroScene.java` | 64–68 |
-| `load()` safe file reader | `IntroScene.java` | 71–82 |
-| `update()` the clock | `IntroScene.java` | 89–97 |
-| `next()` and `skip()` | `IntroScene.java` | 100–111 |
-| `draw()` fade, zoom, captions | `IntroScene.java` | 113–165 |
-| `drawCentered()` and `wrap()` | `IntroScene.java` | 167–194 |
-| Comic is created | `core/GamePanel.java` | 51 |
-| Starting state is INTRO | `core/GamePanel.java` | 41 |
-| Keyboard turned on | `core/GamePanel.java` | 71 and 75–82 |
-| ENTER / ESC in the comic | `core/GamePanel.java` | 166–181 (`handleKeyPress`, `case INTRO`) |
-| ENTER at the menu starts the game | `core/GamePanel.java` | 182–183 (`case MENU`) |
-| `newGame()` | `core/GamePanel.java` | 336–339 |
-| Timer ticks `update()` | `core/GamePanel.java` | 145–148, `update()` at 301–306 |
-| Comic is drawn | `core/GamePanel.java` | `drawGame` 372–375 |
-| The states list | `core/GameState.java` | `INTRO`, `MENU`, `PLAY`, ... |
+| `atingdagat.core.Constants` | our shared numbers | screen size 640x360 |
+| `Graphics2D` | the pen and canvas | every `g.drawImage`, `g.fillRect` |
+| `BufferedImage` | one picture in memory | the 6 panels |
+| `InputStream` | pipe of bytes from a file | opening the PNG |
+| `ImageIO` | reads a PNG and builds the picture | `ImageIO.read(in)` |
+| `IOException` | the alarm when a file can't be read | the `catch` |
+| `ArrayList` | a list that grows | caption lines in `wrap` |
+| `AlphaComposite` | transparency | the fade |
+| `Color`, `Font`, `FontMetrics` | colors, text style, text measuring | captions |
+| `RenderingHints` | quality settings | smooth scaling |
 
-*(Line numbers can shift by a few if you edit; use Ctrl+F on the method name.)*
+Why bytes? A file is only numbers (bytes). `InputStream` brings the raw bytes; `ImageIO` understands the PNG format and turns them into a picture.
+
+**SAY TO SIR:** "Ang `package` po ay ang folder ng file, `ui`. Ang mga `import` ay mga tool na hinihiram namin: `InputStream` para sa bytes ng file, `ImageIO` para gawing larawan, `BufferedImage` para hawakan ito sa memory, `Graphics2D` para sa drawing."
+
+**IF HE ASKS:** *"What is an import?"* "Para magamit ang class mula sa ibang package nang hindi isinusulat ang buong pangalan."
 
 ---
 
-## B. THE STORY IN PLAIN WORDS (read this first)
+## PART 3. Constants and fonts
 
-The comic is a **flipbook**:
-1. There are 6 pictures and 6 captions.
-2. A number called `index` says which page you are on (0 to 5).
-3. A number called `timer` counts how long this page has been showing.
-4. When `timer` reaches 420 (7 seconds), flip to the next page.
-5. ENTER flips early. ESC throws the book away (skip).
-6. After the last page, the book says "I'm finished", and the game shows the menu.
+**WHERE:** IS lines 32-34 (numbers), 36-39 (fonts).
 
-Everything else (fade, zoom, caption box) is **decoration** drawn on top of those 6 ideas.
-
----
-
-## C. HOW ENTER / ESC WORK, AND HOW IT REACHES THE GAME (slowly)
-
-### The simplest picture: a school bell system
-
-- **The window** is a school.
-- **`GamePanel`** is the classroom with the bell.
-- **`KeyListener`** is the person standing at the bell, waiting.
-- **A key press** is a student pressing the bell.
-- **`handleKeyPress`** is the teacher who hears it and decides what to do **depending on which class period (state) it is**.
-
-### The big idea: ONE variable controls everything
-
-At `GamePanel.java` line 41:
+**WHAT IT IS:**
 ```java
-private GameState state = GameState.INTRO;
+private static final int PANEL_FRAMES = 420;   // 7 seconds at 60 FPS
+private static final int FADE_FRAMES = 40;     // fade-in length
+private static final double ZOOM = 0.06;       // 6% zoom
+private static final Font CAPTION = new Font("SansSerif", Font.BOLD, 12);
 ```
-`state` says which "screen" the game is on right now. The possible values (an `enum`) are:
-`INTRO` (comic), `MENU`, `PLAY`, `HELP`, `PAUSE`, `NAME`, `GAME_OVER`, `VICTORY`.
+- `final` = never changes. `static` = one shared copy. `private` = only this class uses it.
+- `UPPER_CASE` names tell you at a glance it's a constant.
+- Fonts are made **once** here, not inside `draw` (which runs 60 times a second).
+- `"SansSerif"` is a logical font: Java picks a clean font that exists on any computer.
 
-Every frame, the game looks at `state` and decides what to do. **Changing `state` is the "transition"**. There is nothing else to it. No loading screen, no animation.
+**SAY TO SIR:** "Ang bawat panel po ay 420 frames, 7 segundo sa 60 FPS. `private static final` po ito kasi sa class na ito lang ginagamit, iisang kopya, at hindi nagbabago. Ang mga font ay isang beses lang ginagawa, hindi bawat frame."
 
-### Step by step: what happens when you press ENTER during the comic
+**IF HE ASKS:** *"Why constants and not just 420?"* "Para malinaw kung ano ang numero, at isang lugar lang ang papalitan."
 
-| # | What happens | Where |
-|---|---|---|
-| 1 | You press ENTER. Swing notices (because the panel is focusable and has a `KeyListener`). | `GamePanel` lines 71, 75 |
-| 2 | Swing calls `keyPressed(e)`. `e.getKeyCode()` gives the key number. | line 77–78 |
-| 3 | `keyPressed` calls `handleKeyPress(code)`. | line 82 |
-| 4 | `handleKeyPress` does `switch (state)`. The state is `INTRO`, so it jumps to `case INTRO:`. | line 171–172 |
-| 5 | Code is ENTER, so `intro.next()` runs. This only changes `index++` and `timer = 0` inside `IntroScene`. | line 176; `IntroScene` 100–106 |
-| 6 | Then `if (intro.isFinished()) state = MENU;` checks if it was the last page. If not, nothing changes. | line 178–180 |
-| 7 | At the next tick (1/60 s later), `drawGame` sees `state == INTRO` and calls `intro.draw(g)`, drawing the **new** panel. | line 372–375 |
+---
 
-**ESC is the same path.** Step 5 becomes `intro.skip()` (sets `finished = true`), so step 6 is true and `state = MENU`.
+## PART 4. The text arrays and the variables
 
-### Step by step: what happens when time runs out (no key pressed)
+**WHERE:** IS lines 42-57 (arrays), 59-62 (variables).
 
-| # | What happens | Where |
-|---|---|---|
-| 1 | The `Timer` ticks 60 times a second and calls `update()`. | line 145–148 |
-| 2 | `update()` sees `state == INTRO`, so it calls `intro.update()`. | line 303–304 |
-| 3 | `intro.update()` does `timer++`. At 420, it calls `next()`. | `IntroScene` 89–96 |
-| 4 | After the last page, `finished = true`. `update()` sets `state = MENU`. | line 305–307 |
-
-### From the menu to the game
-
-At the menu (`case MENU`, line 182), ENTER calls `newGame()`:
+**WHAT IT IS:**
+- `ENGLISH[]` and `FILIPINO[]`: two `String` arrays, 6 entries each. Same number = same panel (`ENGLISH[0]` and `FILIPINO[0]` go with panel 1).
+- The four variables are the comic's memory:
 ```java
-private void newGame() {
-    world = new GameWorld(map);       // builds the entire game, night 1
-    state = GameState.PLAY;           // from now on, update() runs the real game
+private final BufferedImage[] panels = new BufferedImage[ENGLISH.length];  // 6 slots, null if file missing
+private int index = 0;            // which panel (0 to 5)
+private int timer = 0;            // frames on this panel
+private boolean finished = false; // is the comic over?
+```
+- `panels` is sized by `ENGLISH.length`, so the text and the pictures can never get out of sync.
+
+**SAY TO SIR:** "Ang caption po ay galing sa dalawang array, English at Filipino. Ang `index` ang nagsasabi kung anong panel, ang `timer` ay bilang ng frames, at ang `finished` ay `true` kapag tapos na ang comic."
+
+**IF HE ASKS:** *"Why index from 0?"* "Kasi mula 0 ang array sa Java."
+
+---
+
+## PART 5. The constructor and `load()` (loading the pictures)
+
+**WHERE:** IS lines 64-68 (constructor), 71-82 (`load`).
+
+**WHAT IT IS:**
+```java
+public IntroScene() {
+    for (int i = 0; i < panels.length; i++) {
+        panels[i] = load("/atingdagat/res/intro/panel" + (i + 1) + ".png");
+    }
 }
 ```
-
-### The full path in one line
-
+- A constructor runs once when the object is made (`new IntroScene()`, GP line 51).
+- The loop builds `panel1.png` to `panel6.png`. `i + 1` because file names start at 1 but arrays at 0.
+```java
+try (InputStream in = IntroScene.class.getResourceAsStream(path)) {
+    if (in == null) { ...; return null; }     // file missing
+    return ImageIO.read(in);                   // bytes -> picture
+} catch (IOException e) { ...; return null; }  // file damaged
 ```
-Launch -> state = INTRO -> (ENTER/ESC or time out) -> state = MENU -> (ENTER) -> newGame() -> state = PLAY
+- `getResourceAsStream` opens the file from **inside the project**, so it works in the JAR and on another PC.
+- Try-with-resources closes the file by itself.
+- Both failures return `null`. Later, `draw` paints a dark-blue placeholder. The game never crashes.
+- Loading everything once at startup avoids slowdowns during the comic.
+
+**SAY TO SIR:** "Sa constructor po, may `for` loop na nilo-load ang anim na larawan. Sa `load()`, `getResourceAsStream` at `ImageIO.read` ang ginagamit. Kapag nawawala o sira ang file, `null` ang ibinabalik at dark-blue na placeholder ang ipapakita, kaya hindi nagka-crash."
+
+**IF HE ASKS:** *"What is try-with-resources?"* "Kusang nagsasara ang file paglabas ng block, kahit may error."
+
+---
+
+## PART 6. The clock: `update`, `next`, `skip`
+
+**WHERE:** IS lines 84-86 (`isFinished`), 89-97 (`update`), 100-106 (`next`), 109-111 (`skip`).
+
+**WHAT IT IS:**
+```java
+public void update() { if (finished) return; timer++; if (timer >= PANEL_FRAMES) next(); }
+public void next()   { index++; timer = 0; if (index >= panels.length) finished = true; }
+public void skip()   { finished = true; }
 ```
+- `update()` is called 60 times a second. It adds 1 to `timer`. At 420, it calls `next()`.
+- `next()` goes to the next panel and **resets the timer** (so the new panel gets its own fade and 7 seconds). After the 6th panel, `finished = true`.
+- `skip()` finishes the comic at once (the ESC key).
+- `isFinished()` is a getter: `finished` is private, so others read it through this method (encapsulation).
 
-### Two things people confuse
+**SAY TO SIR:** "Bawat frame po, dinadagdagan ang `timer`. Pag umabot sa 420, `next()`. Sa `next()`, tumataas ang `index` at nire-reset ang `timer`. Kapag lampas na sa huling panel, `finished = true`."
 
-- **`keyPressed` does not draw anything.** It only changes variables. The drawing happens in the next frame, in `drawGame`.
-- **`IntroScene` doesn't know about keys.** It only has `next()` and `skip()`. `GamePanel` is the one that listens to the keyboard and calls them. That's good design: the comic class has one job (the comic), and the panel handles input.
-
-### Why it might not work (if the teacher asks "what if the keys do nothing?")
-The panel needs focus. `setFocusable(true)` (line 71) allows it, and `requestFocusInWindow()` (line 152, in `start()`) takes it.
-
----
-
-## D. INTROSCENE, WALKED IN ORDER (the 10 things to know)
-
-1. **Imports** (1–14): `package` is the folder; each `import` borrows a tool. `ImageIO` reads the PNG, `InputStream` brings the bytes, `BufferedImage` holds the picture, `IOException` is the file-error alarm, `ArrayList` grows for caption lines, `Graphics2D` is the pen, `AlphaComposite` is transparency.
-2. **Constants** (32–39): `private static final` = only this class, one copy, never changes. `PANEL_FRAMES = 420` (7 s at 60 FPS), `FADE_FRAMES = 40`, `ZOOM = 0.06`. Four `Font` constants are made once, not 60 times a second.
-3. **Text arrays** (42–57): `ENGLISH[]` and `FILIPINO[]`, same index = same panel. The images contain no text.
-4. **Variables** (59–62): `panels` (array sized by `ENGLISH.length`, so they can't go out of sync), `index`, `timer`, `finished`.
-5. **Constructor** (64–68): runs once on `new IntroScene()`. A `for` loop builds `panel1.png` to `panel6.png` (`i + 1`, since arrays start at 0 but file names at 1) and stores each result from `load()`.
-6. **`load()`** (71–82): `getResourceAsStream` opens the file from inside the project; `null` check for missing file; `ImageIO.read` turns bytes into a picture; `catch (IOException)` for a bad file; try-with-resources closes the file by itself. Both failures return `null`.
-7. **`update()` / `next()` / `skip()`** (89–111): `timer++` every frame; at 420 call `next()`; `next()` does `index++`, `timer = 0`, and sets `finished` after the last panel; `skip()` sets `finished`.
-8. **`draw()` layers** (113–165): black background → picture (fade + zoom) → title on the last panel → dark band with captions → small hint.
-9. **Fade** (122–124): `fade = min(1, timer / 40.0)`; `AlphaComposite` sets how see-through the next drawing is. Save the old composite and restore it afterwards (line 123 and 139), or the captions would be see-through too. `(double)` avoids integer division giving 0.
-10. **Zoom** (130–137): crop a smaller center rectangle (`cropW = w / zoom`), center it (`sx`, `sy`), and stretch it to 640x360. Bigger `zoom` = smaller crop = looks closer. Max 6%.
-
-And the helpers:
-- **`drawCentered`** (167–174): `x = (640 - textWidth) / 2` centers the text; it draws the text in black 1 pixel off first as a shadow.
-- **`wrap`** (177–194): split the sentence into words; add words to the current line until it is wider than 600 px, then start a new line; return the lines in an `ArrayList`.
+**IF HE ASKS:** *"Why `timer = 0` in `next`?"* "Para magsimula ulit ang fade at ang 7 segundo ng bagong panel."
 
 ---
 
-## E. QUESTIONS TO PRACTICE (cover the answers)
+## PART 7. Drawing the picture: the fade and the zoom
 
-**Tier 1: likely**
-1. Which file is the comic and where are the pictures?
-   *`ui/IntroScene.java`; `res/intro/panel1.png` to `panel6.png`.*
-2. Why is there no text in the pictures?
-   *The code draws the captions from `ENGLISH[]` and `FILIPINO[]`: a typo is a one-line fix and we can have two languages.*
-3. What happens if a picture is missing?
-   *`load()` returns `null`, `draw()` fills a dark-blue rectangle, the caption still shows, no crash.*
-4. How do ENTER and ESC work?
-   *`GamePanel` has a `KeyListener`; `keyPressed` calls `handleKeyPress`; a `switch` on `state`; in `INTRO`, ENTER calls `intro.next()` and ESC calls `intro.skip()`.*
-5. How does the comic go to the game?
-   *When `isFinished()` is true, `state = MENU`; at the menu, ENTER calls `newGame()` which makes a new `GameWorld` and sets `state = PLAY`.*
+**WHERE:** IS lines 113-139.
 
-**Tier 2: if he digs**
-6. How did you make the fade? *`AlphaComposite`, alpha = `timer / 40`, capped at 1 with `Math.min`.*
-7. How did you make the zoom? *Crop a smaller center rectangle and stretch it, growing to 6%.*
-8. Why `(double)` in the fade line? *Int divided by int is an int, so the result would be 0.*
-9. Why save and restore `old` composite? *Otherwise everything drawn after, like the captions, stays transparent.*
-10. How long is each panel? *420 frames; at 60 FPS that is 7 seconds.*
-11. What is try-with-resources? *The file closes by itself when the block ends, even if there's an error.*
-12. Why `private static final`? *Only this class uses it, one shared copy, never changes.*
-13. Why are the fonts constants? *`draw` runs 60 times a second; creating fonts there would waste memory.*
-14. What is a constructor? *A method with the class name that runs once at `new`. Here it loads the six pictures.*
-15. What is an enum? *A fixed list of names. `GameState` lists the screens: INTRO, MENU, PLAY...*
+**WHAT IT IS:** `draw` repaints the whole screen every frame.
+1. Guard (114): if finished, do nothing.
+2. Black background (117-118).
+3. **Fade** (122-124):
+```java
+double fade = Math.min(1.0, timer / (double) FADE_FRAMES);   // 0 to 1 in the first 40 frames
+Composite old = g.getComposite();                              // save
+g.setComposite(AlphaComposite.getInstance(SRC_OVER, (float) fade));
+```
+   `(double)` is needed: int / int would be 0. `Math.min` stops it at 1. The old composite is restored on line 139, or the captions would be see-through too.
+4. **Placeholder** (126-128): if `pic == null`, a dark-blue rectangle.
+5. **Zoom** (130-137): the picture is not enlarged. We **crop a smaller center rectangle and stretch it to 640x360**:
+```java
+double zoom = 1.0 + ZOOM * timer / PANEL_FRAMES;   // 1.00 up to 1.06
+int cropW = (int) (w / zoom);                       // smaller crop as zoom grows
+int sx = (w - cropW) / 2;                           // keep it centered
+g.drawImage(pic, 0, 0, 640, 360,  sx, sy, sx + cropW, sy + cropH, null);
+```
+   First four numbers = where on the screen. Next four = which part of the picture.
 
-**Tier 3: traps**
-16. "Does the comic have a shake effect?" *No. The shake is in `GameWorld.addShake` and is used while playing. The comic has a fade and a slow zoom.*
-17. "Who made the pictures?" *AI image tool; Jaron wrote the prompts; it's listed in `CREDITS.md`.*
-18. "Why does the comic not know about the keyboard?" *Each class has one job. `GamePanel` handles input and calls `next()` or `skip()`.*
-19. "What if the player presses keys during the comic and the panel loses focus?" *`setFocusable(true)` and `requestFocusInWindow()` in `start()`; clicking also requests focus.*
+**SAY TO SIR:** "Ang fade po ay `AlphaComposite`, ang alpha ay `timer` na hinati sa 40 frames, mula 0 hanggang 1. Ang zoom ay hindi paglaki ng larawan: kumukuha kami ng mas maliit na gitnang bahagi at ini-stretch sa buong screen, at lumiliit ang kuha habang tumatagal."
+
+**IF HE ASKS:** *"Does the comic shake?"* "Wala po. Fade at slow zoom lang. Ang shake ay nasa `GameWorld`, habang naglalaro."
 
 ---
 
-## F. 20-MINUTE REVIEW PLAN
+## PART 8. Captions, title, hint and the helpers
 
-1. Read B (2 min).
-2. Read the two tables in C (5 min). Then close the file and say the path out loud: "INTRO, ENTER or time, MENU, ENTER, newGame, PLAY".
-3. Open `IntroScene.java` and `GamePanel.java` and find every row of section A (8 min).
-4. Cover the answers in E and answer Tier 1 and Tier 2 aloud (5 min).
+**WHERE:** IS lines 141-165 (rest of `draw`), 167-174 (`drawCentered`), 177-194 (`wrap`).
+
+**WHAT IT IS:**
+- **Title** (142-145): only on the last panel (`index == panels.length - 1`), gold text that fades in.
+- **Caption band** (148-158): a semi-transparent black strip (`alpha 150`) at the bottom so text is readable on any picture; English lines in white, the Filipino line in gold italic. A for-each loop draws each wrapped line, `y += 15` moves down each time.
+- **Hint** (161-164): "3/6 ENTER next ESC skip", right-aligned with `640 - textWidth - 6`.
+- **`drawCentered`**: `x = (640 - textWidth) / 2` using `FontMetrics`; draws a black copy 1 pixel off first as a shadow.
+- **`wrap`**: split the sentence into words, add words to a line until it is wider than 600 px, then start a new line; returns an `ArrayList<String>` because the number of lines is not known in advance.
+
+**SAY TO SIR:** "Ang caption po ay nasa semi-transparent na itim na band para mabasa sa kahit anong larawan. Ang `wrap` ay pinuputol ang pangungusap sa mga linya na hindi lalampas sa 600 pixels, at ang `drawCentered` ay inilalagay sa gitna ang text."
+
+**IF HE ASKS:** *"Why ArrayList in wrap?"* "Hindi namin alam kung ilang linya ang kakailanganin, kaya lumalaking list."
+
+---
+
+## PART 9. How ENTER and ESC register
+
+**WHERE:** GP lines 71 (`setFocusable`), 75-82 (the `KeyListener`), 151-153 (`start` takes focus), 166-181 (`handleKeyPress`, `case INTRO`).
+
+**WHAT IT IS:** `IntroScene` does not read the keyboard. `GamePanel` does:
+1. `setFocusable(true)` and `requestFocusInWindow()`: the panel can receive keys.
+2. `addKeyListener(new KeyAdapter() {...})`: a listener is a doorbell. `KeyAdapter` has empty versions of every key method; we override `keyPressed` only.
+3. `keyPressed` gets `e.getKeyCode()` (ENTER = `KeyEvent.VK_ENTER`) and calls `handleKeyPress(code)`.
+4. `switch (state)` picks what the key means on **this** screen:
+```java
+case INTRO:
+    if (code == KeyEvent.VK_ESCAPE) { intro.skip(); }
+    else if (code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) { intro.next(); }
+    if (intro.isFinished()) { state = GameState.MENU; }
+    break;
+```
+The key code only changes variables. The picture changes on the next frame.
+
+**SAY TO SIR:** "May `KeyListener` po ang `GamePanel`. Kapag may pinindot, `keyPressed` ang tinatawag, tapos `handleKeyPress`, at `switch` kami batay sa `state`. Sa INTRO, ang ENTER ay `next()` at ang ESC ay `skip()`."
+
+**IF HE ASKS:** *"What if the keys do nothing?"* "Kailangan ng focus: `setFocusable(true)` at `requestFocusInWindow()`."
+
+---
+
+## PART 10. The transition to the game
+
+**WHERE:** GP line 41 (`state = INTRO`), 301-307 (`update`), 182-183 (`case MENU`), 336-339 (`newGame`), 372-375 (`drawGame`); `core/GameState.java` (the enum).
+
+**WHAT IT IS:** The game is a TV with channels. One variable, `state`, says which one: `INTRO`, `MENU`, `PLAY`, ... (an `enum`).
+```
+Launch -> INTRO --(comic finished)--> MENU --(ENTER)--> newGame() --> PLAY
+```
+- **INTRO to MENU:** when `intro.isFinished()` is true (ESC, ENTER on the last page, or the 7-second timer on the last page): `state = GameState.MENU;`. Checked both in `handleKeyPress` and in `update()`.
+- **MENU to PLAY:** ENTER at the menu calls
+```java
+private void newGame() {
+    world = new GameWorld(map);      // builds a brand-new game, night 1
+    state = GameState.PLAY;          // update() now runs the real game
+}
+```
+- Every frame, `drawGame` looks at `state`: INTRO draws the comic, otherwise it draws the world.
+- There is no animation between screens: changing the variable *is* the transition. The `GameWorld` does not exist until ENTER at the menu.
+
+**SAY TO SIR:** "Para pong TV na may channel ang game. Iisang variable ang nagsasabi kung anong screen: ang `state`, isang `enum`. Kapag tapos na ang comic, `state = MENU`. Sa menu, kapag ENTER, tatawagin ang `newGame()` na gumagawa ng bagong `GameWorld` at nagse-set ng `state = PLAY`. Pagbabago lang ng variable ang transition."
+
+**IF HE ASKS:** *"Why an enum and not Strings?"* "Mahuhuli ng compiler ang typo, hindi puwedeng mag-imbento ng halaga."
+*"When is the game created?"* "Sa `newGame()` po, hindi pa bago iyon."
+
+---
+
+## QUICK DRILL (cover everything above)
+
+Say the answer out loud, then check:
+1. Which file is the comic? (Part 1)
+2. Where are the pictures, and why no text in them? (1)
+3. Why bytes, and what do `InputStream` and `ImageIO` each do? (2)
+4. What does `private static final` mean? (3)
+5. How many frames per panel, and how many seconds? (3: 420, 7)
+6. How are the six pictures loaded, and why `i + 1`? (5)
+7. What happens if a picture is missing? (5)
+8. What does `next()` reset, and why? (6)
+9. How is the fade made? How is the zoom made? (7)
+10. Who reads ENTER and ESC, and what do they call? (9)
+11. What variable decides the screen, and what are its first three values? (10)
+12. Where is the game created? (10: `newGame()`)
+
+Traps: the comic has **no shake** (shake is in `GameWorld`). The key `switch` is in `handleKeyPress`, and `keyPressed` only forwards to it.

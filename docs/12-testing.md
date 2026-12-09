@@ -2,31 +2,32 @@
 
 This is our proof of testing. It says what we tested, how to repeat it, what the results were on Nov 23, and what is still NOT tested. We tried not to write "works" without saying how we know.
 
-## 1. Unit checks (`test/atingdagat/GameTests.java`)
+## 1. Unit tests (JUnit 4, in the `test` folder)
 
-29 small checks of the game rules, with no libraries (not even JUnit), so anyone can run them.
+48 small tests of the game rules, written with **JUnit 4**, the standard Java testing library. NetBeans includes it, so there is nothing to download. Each test class sits in the same package as the class it tests (for example `test/atingdagat/core/HighScoresTest.java` tests `src/atingdagat/core/HighScores.java`), so it can call the class directly.
 
-| Area | What is checked |
+| Test class | What is checked |
 |---|---|
-| Inventory | add, get, spend, spend too much fails, bamboo is capped at 30 |
-| Day cycle | starts on day 1, the day is 4500 frames, dusk follows, ends after night 7 |
-| Endless mode | night 8 starts on a day, the flag is set, the game is not "finished", night 9 follows |
-| Waves | night 1 has ships, endless fleets grow, endless is faster but never below 60% |
-| Twists | night 1 has none, endless nights never return "no twist" |
-| Durability | wear, restore never above the maximum, plating raises the maximum |
-| High scores | keeps only 5, best first, a 0-night run does not qualify, saved and loaded from a file, endless night 12 reads back |
-| Mines | a blast reaches neighbours but not far mines, it hurts a ship, it only explodes once, costs 1 nickel |
+| `core/ScoreEntryTest` | a line is read back, write-then-read gives the same entry, endless runs read back, damaged lines are rejected, best-first sorting, the "endless" label |
+| `core/HighScoresTest` | a missing file gives an empty table, keeps only 5, a 0-night run does not qualify, saved and loaded again, damaged lines skipped, the folder is created, old scores are brought over once and ignored after |
+| `core/DayCycleTest` | starts on day 1, the day lasts 4500 frames, dusk follows, ends after night 7, endless mode keeps going |
+| `core/WavePlanTest` | the real file has ships, good lines and the optional columns are read, broken lines keep the defaults, a missing file still gives waves, endless fleets grow and speed up but never below 60% |
+| `core/TwistTest` | night 1 has no rule, every later night (up to 40) has one |
+| `economy/InventoryTest` | add, get, spend, spend too much fails, bamboo is capped at 30 |
+| `economy/HarvestableTest` | fish and crates are at sea, land nodes are not |
+| `defense/NetTest` | wear, restore never above the maximum, plating raises the maximum |
+| `defense/MineTest` | the blast reaches neighbours but not far mines, it hurts a ship only once, costs 1 nickel |
+| `defense/DefenseDefaultsTest` | a torch lights near it and not far away, a net gives no light, torches and Pana towers are towers, nets and mines are not, every tower is Durable |
+| `entities/BeamTest` | angle differences, turning the short way across 0 degrees, the answer always between -pi and pi |
+| `entities/WarshipTest` | a skiff has no gun, a Raider that has not fired has no shot |
 
-**Run it (Windows, from the project folder `AngHulingTanod`)** after Clean and Build in NetBeans:
+`core/test-waves.txt` is a small waves file with good and broken lines, used only by `WavePlanTest`. The high-score tests use temporary folders, never the player's real scores.
 
-```
-javac -cp build\classes -d build\test test\atingdagat\GameTests.java
-java -cp build\classes;build\test atingdagat.GameTests
-```
+**Run them in NetBeans:** right-click the project and choose **Test**, or press **Alt+F6**. The Test Results window shows a green bar when everything passes. A failed test shows its name and the expected and actual values.
 
-Expected last line: `29 passed, 0 failed`. The program exits with code 1 if anything fails.
+The tests are not part of the JAR, so the game does not change.
 
-Result on Nov 26, 2026: 29 passed, 0 failed (the 5 Bakunawa checks were removed with the feature).
+Result on Dec 9, 2026: 48 passed, 0 failed. Before that, the project had 29 checks in a plain `GameTests.java` with no library; they were all moved into the JUnit classes above, and 19 new tests were added.
 
 ## 2. Bot playthroughs (headless, no window)
 

@@ -28,4 +28,13 @@ public interface Harvestable {
     double getX();
 
     double getY();
+
+    /**
+     * Is it out on the water (a fish school, a drifting crate)? Things at sea are reached with a cast
+     * line, so they use the longer fishing reach, the fishing rod upgrade and the line drawing.
+     * False for everything on land, unless a class says otherwise.
+     */
+    default boolean isAtSea() {
+        return false;
+    }
 }

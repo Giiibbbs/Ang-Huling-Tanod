@@ -2,8 +2,6 @@ package atingdagat.entities;
 
 import atingdagat.defense.Defense;
 import atingdagat.defense.Durable;
-import atingdagat.defense.PanaTower;
-import atingdagat.defense.Torch;
 import atingdagat.util.Assets;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -62,7 +60,7 @@ public class Raider extends Warship {
         Durable best = null;
         double bestDist = RANGE;
         for (Defense d : defenses) {
-            if (d.isDestroyed() || !(d instanceof PanaTower || d instanceof Torch)) {
+            if (d.isDestroyed() || !d.isTower()) {
                 continue;
             }
             Durable du = (Durable) d;
@@ -76,6 +74,7 @@ public class Raider extends Warship {
     }
 
     /** The shot fired this frame (from, to), or null. Reading it clears it, so the world draws it once. */
+    @Override
     public double[] takeShot() {
         double[] s = shot;
         shot = null;

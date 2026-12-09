@@ -57,7 +57,11 @@ public final class Constants {
     public static final int POST_ROW = 18;
 
     // Starting stock, and the price of things.
-    public static final String SCORE_FILE = "highscores.txt";   // next to the game; one line per run
+    // High scores live in the player's own folder (C:\\Users\\<name>\\.anghulingtanod on Windows),
+    // so they are kept wherever the JAR is run from. OLD_SCORE_FILE is where v1.0 kept them.
+    public static final String SCORE_FOLDER = System.getProperty("user.home") + java.io.File.separator + ".anghulingtanod";
+    public static final String SCORE_FILE = SCORE_FOLDER + java.io.File.separator + "highscores.txt";   // one line per run
+    public static final String OLD_SCORE_FILE = "highscores.txt";
     public static final int MAX_SCORES = 5;
     public static final int NAME_MAX = 12;
     public static final int START_BAMBOO = 6;
