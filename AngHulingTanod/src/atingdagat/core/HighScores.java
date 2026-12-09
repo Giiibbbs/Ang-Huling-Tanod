@@ -24,17 +24,28 @@ public class HighScores {
 
     private final List<ScoreEntry> entries = new ArrayList<>();
     private final String path;
+    private final String oldPath;   // where an older version kept the scores, or null
 
+    /** A table kept in the file at path. */
     public HighScores(String path) {
+        this(path, null);
+    }
+
+    /**
+     * A table kept in the file at path. If that file does not exist yet but oldPath does,
+     * the scores are read from oldPath (once), so moving the file does not lose them.
+     */
+    public HighScores(String path, String oldPath) {
         this.path = path;
+        this.oldPath = oldPath;
         load();
     }
 
     private void load() {
         // First run after the move: bring over the scores v1.0 kept next to the game.
         String from = path;
-        if (!new File(path).exists() && new File(Constants.OLD_SCORE_FILE).exists()) {
-            from = Constants.OLD_SCORE_FILE;
+        if (oldPath != null && !new File(path).exists() && new File(oldPath).exists()) {
+            from = oldPath;
         }
         try (BufferedReader in = new BufferedReader(new FileReader(from))) {
             String line;

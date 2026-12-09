@@ -51,7 +51,7 @@ public class GamePanel extends JPanel {
     private final IntroScene intro = new IntroScene();   // the comic shown once when the game starts
 
     // High scores: the table (read from a file), this run's result, and the name being typed.
-    private final HighScores scores = new HighScores(Constants.SCORE_FILE);
+    private final HighScores scores = new HighScores(Constants.SCORE_FILE, Constants.OLD_SCORE_FILE);
     private ScoreEntry pendingScore;
     private final StringBuilder nameBuffer = new StringBuilder();
 
