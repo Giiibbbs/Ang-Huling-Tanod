@@ -190,10 +190,10 @@ An **enum**: `INTRO, MENU, PLAY, HELP, PAUSE, NAME, GAME_OVER, VICTORY`. The gam
 3. Remove destroyed defenses (a mine counts as "destroyed" after it explodes, and gets an explosion effect).
 
 **`onPhaseChange(Phase phase)`** (a `switch`):
-- `DAY`: banner, pay the survivors (`payCrew`), maybe a duwende gift.
+- `DAY`: banner, pay the survivors (`crew.payCrew()` in `SurvivorManager`), maybe a duwende gift.
 - `DUSK`: banner, and the radio catches a voice from `voices.txt` (`tellStory`).
 - `NIGHT`: survivors' new night, clear fish and crates, **`spawner.startNight(night)`**, apply the twist (fog shortens the beam to 70%), banner.
-- `DAWN`: beam back to normal, **everything `Durable` wears by 1**, banner, `sendBangka` (a survivor arrives), `folklore.dawnEvent` (the folklore story events, in `FolkloreEvents`).
+- `DAWN`: beam back to normal, **everything `Durable` wears by 1**, banner, `crew.sendBangka` (a survivor arrives), `folklore.dawnEvent` (the folklore story events, in `FolkloreEvents`).
 - After the switch: if `cycle.isFinished()` the outcome becomes `WON`.
 
 **`checkNightOver()`**: night ends when the spawner has sent everything (`allSpawned()`) **and** `ships.isEmpty()`. Then `onPhaseChange(cycle.advance())`.
@@ -466,7 +466,7 @@ An enum `Gear` (Pickaxe, Axe, Boots, Rod, Rifle), each with a key, a label, the 
 | `Tonyo` | Finds the nearest **lit** ship within `TONYO_RANGE` and hits it for 1, then waits `TONYO_COOLDOWN`. Overrides `mendsDefenses()` to `true`. |
 | `Manananggal` | A folklore visitor, also a `Survivor` subclass and `GlowSource`. |
 
-`GameWorld` holds one `ArrayList<Survivor>` and loops `sv.act(...)`. It doesn't know who is who. `updateMenders()` asks each survivor `mendsDefenses()` and only Tonyo says yes, so one method **customizes behavior without an `if (isTonyo)`**.
+`SurvivorManager` holds one `ArrayList<Survivor>` and loops `sv.act(...)`. It doesn't know who is who. `updateMenders()` asks each survivor `mendsDefenses()` and only Tonyo says yes, so one method **customizes behavior without an `if (isTonyo)`**.
 
 > **Feynman:** A team where everyone has the same ID card (`Survivor`) but a different job. The captain calls "do your thing" (`act`), and each member does their own.
 

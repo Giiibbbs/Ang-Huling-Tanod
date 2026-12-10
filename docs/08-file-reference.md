@@ -45,6 +45,8 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | `Announcer.java` | The big banner and the story card (text plus a fade-out timer) | `Constants` |
 | `SeaLife.java` | The fish schools and supply crates: spawn, move, remove, draw, find what is under the mouse | `TileMap`, `FishSchool`, `SupplyCrate` |
 | `FolkloreEvents.java` | The allies from the old stories: owns the Lapu-Lapu stone and the punso, tells the dawn story events, takes the duwende's gift and gives his morning gifts, brings the manananggal (moved out of `GameWorld` on Dec 9, 2026) | `Post`, `Radio`, `Inventory`, `SeaLife`, `Announcer` |
+| `SurvivorManager.java` | The people at the post: the bangka arrivals after nights 2, 4 and 6, morning wages in meals, day work and night jobs (`act`), Tonyo's free mending, Migo's crate boost (moved out of `GameWorld` on Dec 9, 2026) | `Survivor` and its subclasses, `Bangka`, `Inventory` |
+| `Effects.java` | The "feel": floating popups, explosions, the tanod's gunshot line, Raider tracers and the screen shake. Ages them every frame; `WorldRenderer` draws them (moved out of `GameWorld` on Dec 9, 2026) | `Popup`, `Explosion` |
 | `DayCycle.java` | The clock: night number, phase, how dark it is | `Phase`, `Constants` |
 | `Phase.java` | The list DAY, DUSK, NIGHT, DAWN | (none) |
 | `ScoreEntry.java` | One high-score line (name, nights survived, Post health); `Comparable` so a list sorts best-first | `Comparable<ScoreEntry>` |
@@ -185,7 +187,7 @@ Gio: this is the "make it easier or harder" list. Ask Gabriel before changing, t
 | How far the gun shoots (before Rifle upgrades) | `core/Constants.java` | `FIRE_RANGE` | 200 pixels |
 | Survivors' day work | `core/Constants.java` | `WORKER_WAGE_MEALS`, `WORKER_QUOTA`, `WORKER_CHOP_FRAMES` | 1 meal, 3 loads, 4 s |
 | The radio voices and the ending story | `data/voices.txt` | one line per night | 7 voices |
-| How hard the screen shakes | `core/GameWorld.java` | the `addShake(power, frames)` calls | 2.5 to 4.5 px |
+| How hard the screen shakes | `core/GameWorld.java` | the `effects.shake(power, frames)` calls | 2.5 to 4.5 px |
 | When the Lapu-Lapu story appears | `core/Constants.java` | `STATUE_NIGHT` | night 3 |
 | Pulse size and night twists | `core/GameWorld.java`, `core/Twist.java` | `pulseSize()`, `Twist.forNight()` | 1,2,1,1,3,4,4 (nights 3-4 steady trickle) |
 | The manananggal | `core/Constants.java` | `MANANANGGAL_NIGHT`, `MANANANGGAL_RANGE`, `MANANANGGAL_DAMAGE` | night 5, 190 px, 2 |
