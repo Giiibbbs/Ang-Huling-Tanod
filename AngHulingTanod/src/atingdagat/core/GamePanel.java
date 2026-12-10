@@ -24,7 +24,9 @@ import javax.swing.Timer;
  * GamePanel.java
  *
  * The heart of the game. It does three things:
- *  1. Runs the game loop using a javax.swing.Timer (update, then repaint).
+ *  1. Runs the game loop using a javax.swing.Timer. FrameClock decides how many
+ *     updates are due (so the game runs at 60 updates a second on any computer),
+ *     then the picture is drawn once.
  *  2. Draws everything onto a small 640x360 image, then scales that image to
  *     fit the window (so resizing the window works).
  *  3. Keeps track of the current GameState (menu, play, pause, ...).
@@ -39,6 +41,9 @@ public class GamePanel extends JPanel {
             new BufferedImage(Constants.INTERNAL_WIDTH, Constants.INTERNAL_HEIGHT, BufferedImage.TYPE_INT_ARGB);
 
     private final Timer timer;
+    private static final int TIMER_DELAY_MS = 5;    // how often the timer checks the clock
+    private static final int MAX_CATCH_UP = 5;      // the most updates in one tick (below 12 pictures a second, the game slows down instead)
+    private final FrameClock clock = new FrameClock(Constants.TARGET_FPS, MAX_CATCH_UP);
     private GameState state = GameState.INTRO;      // the game starts with the comic
     private GameState helpReturn = GameState.MENU;   // where the help page goes back to
     private final atingdagat.ui.HelpScreen help = new atingdagat.ui.HelpScreen();
@@ -142,11 +147,17 @@ public class GamePanel extends JPanel {
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
 
-        // The game loop: runs about 60 times per second.
-        int delay = 1000 / Constants.TARGET_FPS;
-        timer = new Timer(delay, e -> {
-            update();
-            repaint();
+        // The game loop. The timer ticks often (about every 5 ms); each tick, the clock says how many
+        // updates are due from the real time that has passed: usually 0 or 1, more on a slow computer.
+        // The rules always run 60 times a second; only the drawing is skipped when nothing changed.
+        timer = new Timer(TIMER_DELAY_MS, e -> {
+            int steps = clock.stepsFor(System.nanoTime());
+            for (int i = 0; i < steps; i++) {
+                update();
+            }
+            if (steps > 0) {
+                repaint();
+            }
         });
     }
 

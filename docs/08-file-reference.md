@@ -39,6 +39,7 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | `Main.java` | Starts the program. Creates the window on Swing's own thread | `GameFrame` |
 | `GameFrame.java` | The window. Resizable, centered, holds the panel | `GamePanel`, `Constants` |
 | `GamePanel.java` | The game loop (60 times a second), scaling to fit the window, every key and the mouse, the current screen. Starts a `GameWorld`. Test keys: J, K, H, L, N, E | `GameWorld`, `Hud`, `TileMap` |
+| `FrameClock.java` | The fixed timestep: from the real time (`System.nanoTime()`), how many updates are due now, so the game runs 60 updates a second on any computer (at most 5 at once after a freeze). No Swing in it, so it is unit-tested | `GamePanel` |
 | `GameWorld.java` | One run of the game: the rules, nets, resources, post, radio, clicks. It hands ship spawning, messages and sea life to the three classes below, and drawing to `ui/WorldRenderer` | Almost everything |
 | `ShipSpawner.java` | Builds each night's queue of ships and sends them in pulses from different sides; applies the night's Twist | `WavePlan`, `Twist`, `Warship` subclasses |
 | `IntroScene.java` (in `ui/`) | The opening comic: 6 pictures, captions, fade and zoom. ENTER next, ESC skip | `ImageIO`, `res/intro/panel1..6.png` |

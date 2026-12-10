@@ -117,10 +117,14 @@ This class is **the window's content and the game loop**. It does not contain ga
 
 **The loop** (constructor):
 ```java
-int delay = 1000 / Constants.TARGET_FPS;          // 1000 / 60 = 16 ms
-timer = new Timer(delay, e -> { update(); repaint(); });
+timer = new Timer(TIMER_DELAY_MS, e -> {
+    int steps = clock.stepsFor(System.nanoTime());
+    for (int i = 0; i < steps; i++) { update(); }
+    if (steps > 0) { repaint(); }
+});
 ```
-Every ~16 ms the Timer calls `update()` and then `repaint()`.
+About every 5 ms the timer asks `FrameClock` how many updates are due by the real clock (usually 0 or 1, more on a
+slow computer), runs them, and draws once. So the game always runs 60 updates a second (a fixed timestep, Dec 10, 2026).
 
 **`update()`** (checked on Nov 26):
 1. `frameCount++`.

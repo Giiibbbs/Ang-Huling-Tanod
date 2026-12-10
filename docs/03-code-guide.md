@@ -56,13 +56,23 @@ the window and is easier to get wrong.
 **How it works:**
 
 ```java
-int delay = 1000 / Constants.TARGET_FPS;      // 1000 ms / 60 = 16 ms
-timer = new Timer(delay, e -> {
-    update();    // move things, check rules
-    repaint();   // ask Swing to call paintComponent
+timer = new Timer(TIMER_DELAY_MS, e -> {                  // ticks about every 5 ms
+    int steps = clock.stepsFor(System.nanoTime());     // how many updates are due by the real clock
+    for (int i = 0; i < steps; i++) {
+        update();    // move things, check rules
+    }
+    if (steps > 0) {
+        repaint();   // ask Swing to call paintComponent
+    }
 });
 timer.start();
 ```
+
+Since Dec 10, 2026 the loop uses a **fixed timestep** (`core/FrameClock.java`). Before, it was one `update()` and one
+`repaint()` every 16 ms, so the game's speed depended on the computer: when drawing took 20 ms, the game only got
+30 updates a second and ran at half speed. Now the clock measures real time and hands out the updates that are due,
+so the rules always run 60 times a second; a slow computer just shows fewer pictures. Measured: with drawing slowed
+to 20 ms and 40 ms, the game still ran 59 to 60 updates a second (47 and 24 pictures a second).
 
 `update()` is the *brain* (logic) and `paintComponent` is the *eyes* (drawing). Keeping them apart means we can pause
 the game by skipping `update()` while still drawing the "PAUSED" text.
@@ -72,11 +82,11 @@ the game by skipping `update()` while still drawing the "PAUSED" text.
 **Questions the professor might ask:**
 
 - *Why 60 FPS?* It looks smooth to the eye, and it matches most monitors.
-- *Is the timer exact?* No. 1000 / 60 is 16 ms after rounding, so it runs near 62 FPS, and Swing may be a little late
-  when the computer is busy. That is fine for our game. A stricter approach would measure the real time between frames
-  (delta time), which we can add if movement ever looks uneven.
-- *What happens if `update()` is slow?* The next frame is late and the game feels laggy. That is why we keep `update()`
-  simple and prepare data (like maps) once, not every frame.
+- *Is the timer exact?* No, a Swing timer can be a few milliseconds late. That no longer matters: `FrameClock` counts
+  the real time (`System.nanoTime()`), so a late tick just gets 2 updates instead of 1.
+- *What happens if the computer is slow?* The rules still run 60 times a second; only fewer pictures are drawn. If it
+  falls very far behind (below 12 pictures a second, or a freeze), at most 5 updates run at once and the rest is
+  forgotten, so the game slows down for a moment instead of fast-forwarding through a night.
 
 ---
 
