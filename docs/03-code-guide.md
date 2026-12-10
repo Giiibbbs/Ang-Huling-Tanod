@@ -56,13 +56,23 @@ the window and is easier to get wrong.
 **How it works:**
 
 ```java
-int delay = 1000 / Constants.TARGET_FPS;      // 1000 ms / 60 = 16 ms
-timer = new Timer(delay, e -> {
-    update();    // move things, check rules
-    repaint();   // ask Swing to call paintComponent
+timer = new Timer(TIMER_DELAY_MS, e -> {                  // ticks about every 5 ms
+    int steps = clock.stepsFor(System.nanoTime());     // how many updates are due by the real clock
+    for (int i = 0; i < steps; i++) {
+        update();    // move things, check rules
+    }
+    if (steps > 0) {
+        repaint();   // ask Swing to call paintComponent
+    }
 });
 timer.start();
 ```
+
+Since Dec 10, 2026 the loop uses a **fixed timestep** (`core/FrameClock.java`). Before, it was one `update()` and one
+`repaint()` every 16 ms, so the game's speed depended on the computer: when drawing took 20 ms, the game only got
+30 updates a second and ran at half speed. Now the clock measures real time and hands out the updates that are due,
+so the rules always run 60 times a second; a slow computer just shows fewer pictures. Measured: with drawing slowed
+to 20 ms and 40 ms, the game still ran 59 to 60 updates a second (47 and 24 pictures a second).
 
 `update()` is the *brain* (logic) and `paintComponent` is the *eyes* (drawing). Keeping them apart means we can pause
 the game by skipping `update()` while still drawing the "PAUSED" text.
@@ -72,11 +82,11 @@ the game by skipping `update()` while still drawing the "PAUSED" text.
 **Questions the professor might ask:**
 
 - *Why 60 FPS?* It looks smooth to the eye, and it matches most monitors.
-- *Is the timer exact?* No. 1000 / 60 is 16 ms after rounding, so it runs near 62 FPS, and Swing may be a little late
-  when the computer is busy. That is fine for our game. A stricter approach would measure the real time between frames
-  (delta time), which we can add if movement ever looks uneven.
-- *What happens if `update()` is slow?* The next frame is late and the game feels laggy. That is why we keep `update()`
-  simple and prepare data (like maps) once, not every frame.
+- *Is the timer exact?* No, a Swing timer can be a few milliseconds late. That no longer matters: `FrameClock` counts
+  the real time (`System.nanoTime()`), so a late tick just gets 2 updates instead of 1.
+- *What happens if the computer is slow?* The rules still run 60 times a second; only fewer pictures are drawn. If it
+  falls very far behind (below 12 pictures a second, or a freeze), at most 5 updates run at once and the rest is
+  forgotten, so the game slows down for a moment instead of fast-forwarding through a night.
 
 ---
 
@@ -902,17 +912,17 @@ wait 100 frames. It does **not** check `isLit()`, so it works in the dark, which
 
 **Upgrades.** `economy/Upgrades.java` keeps five levels (0 to 3) in an array indexed by the `Gear` enum (PICKAXE, AXE, BOOTS, ROD, RIFLE; the rifle adds 70 px of gun range per level and needs chromite). The enum holds each tool's fixed facts. The class holds the changing levels and answers three questions for the world: `holdMultiplier(target)` (how long a harvest takes), `speedMultiplier()` (walking) and `extraFishReach()`. Costs are arrays: bamboo 4, 6, 8 and ore 0, 1, 1 for levels 1, 2, 3 (nickel for pickaxe and rod, copper for axe and boots). `GameWorld.holdFramesFor()` is the one place where a harvest time is worked out, so the progress ring and the real time always agree.
 
-**Workers.** Each survivor has a small state machine in `Survivor.work()`: IDLE, GOING, CHOPPING, CARRYING. At the start of a day `GameWorld.payCrew()` takes 1 meal per survivor (if there are none, that survivor rests). A paid survivor finds the nearest free tree or bamboo near the post that can be walked to over land (a line check, so nobody teleports across water), chops it (4 s), carries the bamboo home and adds it to your bag. The quota is 3 loads a day. At dusk they walk home for their night jobs. A green dot in the Workshop crew strip means paid and working, red means resting.
+**Workers.** Each survivor has a small state machine in `Survivor.work()`: IDLE, GOING, CHOPPING, CARRYING. At the start of a day `SurvivorManager.payCrew()` takes 1 meal per survivor (if there are none, that survivor rests). A paid survivor finds the nearest free tree or bamboo near the post that can be walked to over land (a line check, so nobody teleports across water), chops it (4 s), carries the bamboo home and adds it to your bag. The quota is 3 loads a day. At dusk they walk home for their night jobs. A green dot in the Workshop crew strip means paid and working, red means resting.
 
 **Why this design.** The meal wage is a sink for fish (meals used to pile up). The quota stops workers from stripping the island. Polymorphism is unchanged: the world still calls `act()` on every survivor and does not care who is who.
 
 ## 28. Folklore (`Punso`, `LapuLapuStone`, `Manananggal`)
 
-**The punso and the duwende** (`entities/Punso.java`). An anthill on the west shore. It is a `Harvestable` (holding the mouse on it is how you leave the gift) and a `GlowSource`. It stirs after night 1 (`monsterEvent(1)`), and 3 bamboo wakes the duwende (`GameWorld.giveGift()`). Each morning `GameWorld.duwendeGift()` adds 1 ore: usually the one of copper, nickel and chromite you have least of, and gold 15% of the time. It is a small way to fix ore running out. It is not a `Defense`, because it never fights: forcing it into that interface would be wrong, so `GameWorld` just holds it and draws it.
+**The punso and the duwende** (`entities/Punso.java`). An anthill on the west shore. It is a `Harvestable` (holding the mouse on it is how you leave the gift) and a `GlowSource`. It stirs after night 1 (`FolkloreEvents.dawnEvent(1)`), and 3 bamboo wakes the duwende (`FolkloreEvents.giveGift()`). Each morning `FolkloreEvents.morningGift()` adds 1 ore: usually the one of copper, nickel and chromite you have least of, and gold 15% of the time. It is a small way to fix ore running out. It is not a `Defense`, because it never fights: forcing it into that interface would be wrong, so `GameWorld` just holds it and draws it.
 
-**The Lapu-Lapu stone** (`defense/LapuLapuStone.java`). A grey statue with a spear on the northeast islet. After night 3 `monsterEvent(3)` tells the story: Lapu-Lapu was turned to stone, not killed, and some say he is only sleeping. He does nothing yet. He is a `Defense` only so the world already updates and draws him; ships cannot reach the islet. This replaced the kapre and balete tree. The plan is to let the player free him later (a task, then he fights), which is why he is a class of his own and not just a drawing.
+**The Lapu-Lapu stone** (`defense/LapuLapuStone.java`). A grey statue with a spear on the northeast islet. After night 3 `dawnEvent(3)` tells the story: Lapu-Lapu was turned to stone, not killed, and some say he is only sleeping. He does nothing yet. He is a `Defense` only so the world already updates and draws him; ships cannot reach the islet. This replaced the kapre and balete tree. The plan is to let the player free him later (a task, then he fights), which is why he is a class of his own and not just a drawing.
 
-**The manananggal** (`entities/Manananggal.java`). She extends `Survivor`, so the world already knows how to update and draw her. She overrides three things: `update(map)` (she flies over the sea, a walking survivor cannot), `act()` (a small state machine: ROOST, SWOOP, RETURN) and `draw()`. `needsWage()` is false, so `payCrew()` and `work()` skip her. She arrives at dawn after night 5 from `monsterEvent(5)`.
+**The manananggal** (`entities/Manananggal.java`). She extends `Survivor`, so the world already knows how to update and draw her. She overrides three things: `update(map)` (she flies over the sea, a walking survivor cannot), `act()` (a small state machine: ROOST, SWOOP, RETURN) and `draw()`. `needsWage()` is false, so `payCrew()` and `work()` skip her. She arrives at dawn after night 5 from `dawnEvent(5)`.
 
 **Why this design.** Story events are plain methods called from the dawn phase, like the bangka. New allies need no change to the main loop: they are either a Defense or a Survivor. Optional art: `res/monsters/lapulapu_stone.png` (36x44), `res/monsters/punso.png` (22x22) and `res/monsters/manananggal.png` (30x26), both on flat magenta (255,0,255). Without them the code draws both. Test key `H` wakes the duwende and brings her at once.
 
@@ -932,7 +942,7 @@ wait 100 frames. It does **not** check `isLit()`, so it works in the dark, which
 
 **How to Play** (`ui/HelpScreen.java`, `GameState.HELP`). A new state. `GamePanel.openHelp()` remembers which screen to return to (`helpReturn`), the game is frozen while it shows (only `PLAY` updates the world), and the screen just draws text from arrays at the top of the class. Open with H on the menu or F1 anytime.
 
-**Combat feel.** Three small ideas, all in existing classes. (1) `Warship.hit()` now records `flash` and `pendingDamage`; `GameWorld.updateShips()` turns `takePendingDamage()` into a floating "-2" `Popup` and draws a white flash, so every damage source (gun, mine, Pana, manananggal) shows without changing those classes. (2) `GameWorld.addShake(power, frames)` plus `getShakeOffset()`; `GamePanel` moves the world picture by that offset (not the HUD). Ship deaths, mines and post hits shake. It uses its own `Random` so shaking never changes the waves. (3) A pulsing ring is drawn around ships the beam is lighting (`beam.lights`).
+**Combat feel.** Three small ideas, all in existing classes. (1) `Warship.hit()` now records `flash` and `pendingDamage`; `GameWorld.updateShips()` turns `takePendingDamage()` into a floating "-2" popup (`effects.popup`) and `WorldRenderer` draws a white flash, so every damage source (gun, mine, Pana, manananggal) shows without changing those classes. (2) `Effects.shake(power, frames)` plus `getShakeOffset()` (in `core/Effects.java` since Dec 9, 2026, with the popups, explosions and shots); `GamePanel` moves the world picture by that offset (not the HUD). Ship deaths, mines and post hits shake. It uses its own `Random` so shaking never changes the waves. (3) A pulsing ring is drawn around ships the beam is lighting (`beam.lights`, in `WorldRenderer.drawShipFeel`).
 
 ## 28d. Wear, Raiders, Ghosts and the flare (`Durable`, `Raider`, `Ghost`, `Flare`, `Warship.act`)
 
@@ -958,7 +968,7 @@ wait 100 frames. It does **not** check `isLit()`, so it works in the dark, which
 
 - **Chain reaction (`Mine.detonate`, `Mine.reaches`, `GameWorld.updateDefenses`).** `update()` only decides WHEN a mine goes off; `detonate(ships)` does the blast and can be called by someone else. `updateDefenses()` first updates every defense, then loops: any mine that has exploded sets off every unexploded mine its blast reaches, until nothing new goes off (a `while` loop over two nested `for` loops), then the dead ones are removed. Cost is `Constants.MINE_COST_NICKEL = 1`.
 - **Endless mode.** `DayCycle` got an `endless` flag and `continueEndless()` (night = 8, phase DAY, `finished = false`); `advance()` no longer sets `finished` when `endless` is true. `GameWorld.startEndless()` turns the outcome from WON back to PLAYING. `WavePlan.getCount/getInterval` scale for nights above 7 (a formula, not more lines in `waves.txt`). `Twist.forNight` cycles `all[1 + (night - 2) % 6]` for those nights. `ScoreEntry.getNightsText()` writes "N (endless)". In `GamePanel` the VICTORY case reads E, the PAUSE case reads Q (only when endless) and both call existing methods (`startEndless`, `finishRun`).
-- **Mender (`Survivor.mendsDefenses`, `GameWorld.updateMenders`).** Another virtual method with a default (`false`) that only `Tonyo` overrides, so the world asks every survivor the same question without `instanceof`. It looks for the `Durable` with the lowest `durability / max` and calls `restore(1)`.
+- **Mender (`Survivor.mendsDefenses`, `SurvivorManager.updateMenders`).** Another virtual method with a default (`false`) that only `Tonyo` overrides, so the world asks every survivor the same question without `instanceof`. It looks for the `Durable` with the lowest `durability / max` and calls `restore(1)`.
 - **Parol (`Torch.draw`).** The star is a 10-point `fillPolygon` that alternates a long and a short radius around the centre; the colour comes from `PAROL_COLORS[(col + row) % 4]`.
 
 ## 28h. Splitting GameWorld (`ShipSpawner`, `Announcer`, `SeaLife`)

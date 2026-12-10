@@ -207,7 +207,7 @@ Edit `data/nodes.txt`. Bamboo and ore must be on land. Fish are not in this file
 
 ### Add a new ally (for example, a tikbalang)
 1. If it **walks or flies** and helps, make a class that `extends Survivor` (copy `Manananggal`). Fill in `act()` and the story text. If it **stays in one place and fights**, make a class that `implements Defense` (copy `LapuLapuStone`).
-2. Add the night it arrives to `Constants` and one `if` in `GameWorld.monsterEvent`.
+2. Add the night it arrives to `Constants` and one `if` in `FolkloreEvents.dawnEvent`.
 3. Add a line to the story, the README and these docs. Art is optional.
 
 ### Add a tool upgrade

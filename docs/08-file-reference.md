@@ -39,11 +39,15 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | `Main.java` | Starts the program. Creates the window on Swing's own thread | `GameFrame` |
 | `GameFrame.java` | The window. Resizable, centered, holds the panel | `GamePanel`, `Constants` |
 | `GamePanel.java` | The game loop (60 times a second), scaling to fit the window, every key and the mouse, the current screen. Starts a `GameWorld`. Test keys: J, K, H, L, N, E | `GameWorld`, `Hud`, `TileMap` |
+| `FrameClock.java` | The fixed timestep: from the real time (`System.nanoTime()`), how many updates are due now, so the game runs 60 updates a second on any computer (at most 5 at once after a freeze). No Swing in it, so it is unit-tested | `GamePanel` |
 | `GameWorld.java` | One run of the game: the rules, nets, resources, post, radio, clicks. It hands ship spawning, messages and sea life to the three classes below, and drawing to `ui/WorldRenderer` | Almost everything |
 | `ShipSpawner.java` | Builds each night's queue of ships and sends them in pulses from different sides; applies the night's Twist | `WavePlan`, `Twist`, `Warship` subclasses |
 | `IntroScene.java` (in `ui/`) | The opening comic: 6 pictures, captions, fade and zoom. ENTER next, ESC skip | `ImageIO`, `res/intro/panel1..6.png` |
 | `Announcer.java` | The big banner and the story card (text plus a fade-out timer) | `Constants` |
 | `SeaLife.java` | The fish schools and supply crates: spawn, move, remove, draw, find what is under the mouse | `TileMap`, `FishSchool`, `SupplyCrate` |
+| `FolkloreEvents.java` | The allies from the old stories: owns the Lapu-Lapu stone and the punso, tells the dawn story events, takes the duwende's gift and gives his morning gifts, brings the manananggal (moved out of `GameWorld` on Dec 9, 2026) | `Post`, `Radio`, `Inventory`, `SeaLife`, `Announcer` |
+| `SurvivorManager.java` | The people at the post: the bangka arrivals after nights 2, 4 and 6, morning wages in meals, day work and night jobs (`act`), Tonyo's free mending, Migo's crate boost (moved out of `GameWorld` on Dec 9, 2026) | `Survivor` and its subclasses, `Bangka`, `Inventory` |
+| `Effects.java` | The "feel": floating popups, explosions, the tanod's gunshot line, Raider tracers and the screen shake. Ages them every frame; `WorldRenderer` draws them (moved out of `GameWorld` on Dec 9, 2026) | `Popup`, `Explosion` |
 | `DayCycle.java` | The clock: night number, phase, how dark it is | `Phase`, `Constants` |
 | `Phase.java` | The list DAY, DUSK, NIGHT, DAWN | (none) |
 | `ScoreEntry.java` | One high-score line (name, nights survived, Post health); `Comparable` so a list sorts best-first | `Comparable<ScoreEntry>` |
@@ -184,7 +188,7 @@ Gio: this is the "make it easier or harder" list. Ask Gabriel before changing, t
 | How far the gun shoots (before Rifle upgrades) | `core/Constants.java` | `FIRE_RANGE` | 200 pixels |
 | Survivors' day work | `core/Constants.java` | `WORKER_WAGE_MEALS`, `WORKER_QUOTA`, `WORKER_CHOP_FRAMES` | 1 meal, 3 loads, 4 s |
 | The radio voices and the ending story | `data/voices.txt` | one line per night | 7 voices |
-| How hard the screen shakes | `core/GameWorld.java` | the `addShake(power, frames)` calls | 2.5 to 4.5 px |
+| How hard the screen shakes | `core/GameWorld.java` | the `effects.shake(power, frames)` calls | 2.5 to 4.5 px |
 | When the Lapu-Lapu story appears | `core/Constants.java` | `STATUE_NIGHT` | night 3 |
 | Pulse size and night twists | `core/GameWorld.java`, `core/Twist.java` | `pulseSize()`, `Twist.forNight()` | 1,2,1,1,3,4,4 (nights 3-4 steady trickle) |
 | The manananggal | `core/Constants.java` | `MANANANGGAL_NIGHT`, `MANANANGGAL_RANGE`, `MANANANGGAL_DAMAGE` | night 5, 190 px, 2 |

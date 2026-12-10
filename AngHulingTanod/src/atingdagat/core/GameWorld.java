@@ -1,6 +1,5 @@
 package atingdagat.core;
 
-import atingdagat.defense.LapuLapuStone;
 import atingdagat.defense.Defense;
 import atingdagat.defense.Durable;
 import atingdagat.defense.Mine;
@@ -11,10 +10,7 @@ import atingdagat.entities.Bangka;
 import atingdagat.entities.Flare;
 import atingdagat.entities.Ghost;
 import atingdagat.entities.Raider;
-import atingdagat.entities.KaInday;
-import atingdagat.entities.Migo;
 import atingdagat.entities.Survivor;
-import atingdagat.entities.Tonyo;
 import atingdagat.economy.FishKind;
 import atingdagat.economy.Harvestable;
 import atingdagat.economy.Inventory;
@@ -29,7 +25,6 @@ import atingdagat.entities.GlowSource;
 import atingdagat.entities.Lantern;
 import atingdagat.entities.Light;
 import atingdagat.entities.Lighthouse;
-import atingdagat.entities.Manananggal;
 import atingdagat.entities.Player;
 import atingdagat.entities.Post;
 import atingdagat.entities.Punso;
@@ -83,18 +78,15 @@ public class GameWorld {
     // Things that come and go
     private final ArrayList<Warship> ships = new ArrayList<>();
     private final ArrayList<Defense> defenses = new ArrayList<>();
-    private final LapuLapuStone statue = new LapuLapuStone(Constants.STATUE_COL, Constants.STATUE_ROW);
-    private int giftDay = 0;
     private int wiring = 0;   // copper rewiring level: wider torch light
-    private final Punso punso = new Punso(Constants.PUNSO_COL, Constants.PUNSO_ROW);
+    private final FolkloreEvents folklore;   // the Lapu-Lapu stone, the duwende and the manananggal
+    private final Punso punso;               // the duwende's mound (owned by folklore; kept here because harvesting asks about it)
     private final ArrayList<ResourceNode> nodes;
     private final SeaLife sea;   // the fish schools and the supply crates
-    private final ArrayList<Survivor> survivors = new ArrayList<>();   // people who joined the post (a mix of subclasses)
-    private final ArrayList<Bangka> boats = new ArrayList<>();         // boats bringing them in
-    private static final int[] ARRIVAL_NIGHTS = {2, 4, 6};              // the dawn after these nights, a bangka lands
+    private final SurvivorManager crew;              // Ka Inday, Migo, Tonyo (and the manananggal): arrivals, wages, jobs
+    private final ArrayList<Survivor> survivors;     // the crew's live list (shared with the folklore and the renderer)
     private final Announcer announcer = new Announcer();   // the banner and the story card
-    private final ArrayList<Popup> popups = new ArrayList<>();
-    private final ArrayList<Explosion> explosions = new ArrayList<>();
+    private final Effects effects = new Effects();   // popups, explosions, shots and screen shake (the "feel")
 
     // Rules and the clock
     private final DayCycle cycle = new DayCycle();
@@ -117,18 +109,14 @@ public class GameWorld {
 
     private Tool tool = Tool.HARVEST;
     private int gunCooldown = 0;
-    private int shotTimer = 0;           // draws the shot line for a few frames
     private Flare flare = null;          // the flare in the air or burning, if any
     private int flareCooldown = 0;       // frames until the next flare
     private boolean repairHeld = false;  // X is down
     private int repairProgress = 0;      // frames held on the current point
     private Durable repairTarget = null; // what is being mended right now (for the drawn line)
-    private final ArrayList<double[]> tracers = new ArrayList<>();   // Raider shots: {fromX, fromY, toX, toY, framesLeft}
-    private double shotX, shotY;
 
     // Holding the mouse on a spot or a fish fills a progress ring. Let go, and it drains.
     private boolean holding = false;
-    private int menderTimer = 0;
     private Harvestable holdTarget = null;
     private int holdProgress = 0;
 
@@ -138,7 +126,12 @@ public class GameWorld {
         this.spawner = new ShipSpawner(plan, random);
         this.sea = new SeaLife(map, random);
         this.nodes = ResourceNode.load(Constants.NODES_FILE, map);
-        defenses.add(statue);
+        this.crew = new SurvivorManager(map, nodes, post, radio, inventory, announcer, effects.popupList());
+        this.survivors = crew.getSurvivors();
+        this.folklore = new FolkloreEvents(post, radio, inventory, sea, announcer, survivors, effects.popupList(), random,
+                type -> oreLeftOnMap(type));
+        this.punso = folklore.getPunso();
+        defenses.add(folklore.getStatue());
         inventory.add(ResourceType.BAMBOO, Constants.START_BAMBOO);
         sea.startWithFish(6);
         showBanner("DAY 1");
@@ -189,29 +182,12 @@ public class GameWorld {
             node.update();
         }
         updateSeaLife();
-        updateSurvivors();
-        updateMenders();
+        crew.update(cycle.getPhase() == Phase.DAY, ships, frame);
+        crew.updateMenders(defenses);
         updateHolding();
-        for (int i = explosions.size() - 1; i >= 0; i--) {
-            explosions.get(i).update();
-            if (explosions.get(i).isDone()) {
-                explosions.remove(i);
-            }
-        }
-        for (int i = popups.size() - 1; i >= 0; i--) {
-            popups.get(i).update();
-            if (popups.get(i).isDone()) {
-                popups.remove(i);
-            }
-        }
+        effects.update();
         if (gunCooldown > 0) {
             gunCooldown--;
-        }
-        if (shotTimer > 0) {
-            shotTimer--;
-        }
-        if (shakeFrames > 0) {
-            shakeFrames--;
         }
         announcer.tick();
 
@@ -226,24 +202,24 @@ public class GameWorld {
             ship.update(map, anyLight, defenses);
             double[] s = ship.takeShot();   // a ship with a gun (a Raider) may have fired: draw the shot and show the hit
             if (s != null) {
-                tracers.add(new double[]{s[0], s[1], s[2], s[3], 8});
-                popups.add(new Popup(s[2], s[3] - 14, "-1", new Color(255, 120, 100)));
+                effects.tracer(s[0], s[1], s[2], s[3]);
+                effects.popup(s[2], s[3] - 14, "-1", new Color(255, 120, 100));
             }
             int dealt = ship.takePendingDamage();
             if (dealt > 0) {   // a floating number for every hit, whoever made it
-                popups.add(new Popup(ship.getX(), ship.getY() - 12, "-" + dealt, new Color(255, 235, 150)));
+                effects.popup(ship.getX(), ship.getY() - 12, "-" + dealt, new Color(255, 235, 150));
             }
             if (ship.isDead()) {
-                explosions.add(new Explosion(ship.getX(), ship.getY()));
-                addShake(2.5, 10);
+                effects.explode(ship.getX(), ship.getY());
+                effects.shake(2.5, 10);
                 ships.remove(i);
             } else if (ship.hasArrived()) {
                 ships.remove(i);
                 int hurt = ship.getLandingDamage();
                 post.damage(hurt);
                 radio.weaken(hurt * Constants.RADIO_PER_POST_DAMAGE);
-                popups.add(new Popup(post.getX(), post.getY() - 30, "-" + hurt + " Post", new Color(255, 110, 100)));
-                addShake(4.5, 16);
+                effects.popup(post.getX(), post.getY() - 30, "-" + hurt + " Post", new Color(255, 110, 100));
+                effects.shake(4.5, 16);
             }
         }
     }
@@ -276,11 +252,7 @@ public class GameWorld {
                 flare = null;
             }
         }
-        for (int i = tracers.size() - 1; i >= 0; i--) {
-            if (--tracers.get(i)[4] <= 0) {
-                tracers.remove(i);
-            }
-        }
+        effects.updateTracers();
     }
 
     /** Whole seconds until the next flare (0 = ready). */
@@ -326,7 +298,7 @@ public class GameWorld {
         int cost = target.repairCostPerPoint();
         if (!inventory.has(ResourceType.BAMBOO, cost)) {
             if (frame % 60 == 0) {
-                popups.add(new Popup(player.getX(), player.getY() - 14, "Need " + cost + " bamboo", Color.LIGHT_GRAY));
+                effects.popup(player.getX(), player.getY() - 14, "Need " + cost + " bamboo", Color.LIGHT_GRAY);
             }
             return;
         }
@@ -336,35 +308,17 @@ public class GameWorld {
             repairProgress = 0;
             inventory.spend(ResourceType.BAMBOO, cost);
             target.restore(1);
-            popups.add(new Popup(target.getCenterX(), target.getCenterY() - 14, "+1", new Color(150, 240, 150)));
+            effects.popup(target.getCenterX(), target.getCenterY() - 14, "+1", new Color(150, 240, 150));
         }
     }
 
     // ------------------------------------------------------------------
-    // COMBAT FEEL: screen shake, hit flash, beam highlight
+    // DEFENSES, THE END OF A NIGHT, AND DAY/NIGHT CHANGES (the screen shake and popups live in Effects)
     // ------------------------------------------------------------------
 
-    private double shakePower = 0;
-    private int shakeFrames = 0;
-    private int shakeTotal = 1;
-    private final java.util.Random shakeRandom = new java.util.Random();   // its own dice, so shaking never changes the waves
-
-    /** Starts a screen shake (the bigger of the new and the old one). */
-    private void addShake(double power, int frames) {
-        if (power >= shakePower * shakeFrames / (double) shakeTotal) {
-            shakePower = power;
-            shakeFrames = frames;
-            shakeTotal = frames;
-        }
-    }
-
-    /** How far to move the picture this frame. It fades out as the shake ends. */
+    /** How far to move the picture this frame (GamePanel shifts the whole world by this). */
     public double[] getShakeOffset() {
-        if (shakeFrames <= 0) {
-            return new double[]{0, 0};
-        }
-        double strength = shakePower * shakeFrames / (double) shakeTotal;
-        return new double[]{(shakeRandom.nextDouble() * 2 - 1) * strength, (shakeRandom.nextDouble() * 2 - 1) * strength};
+        return effects.getShakeOffset();
     }
 
     private void updateDefenses() {
@@ -391,8 +345,8 @@ public class GameWorld {
             if (d.isDestroyed()) {
                 if (d instanceof Mine) {   // a mine is "destroyed" because it went off
                     Mine mine = (Mine) d;
-                    explosions.add(new Explosion(mine.getX(), mine.getY()));
-                    addShake(3, 12);
+                    effects.explode(mine.getX(), mine.getY());
+                    effects.shake(3, 12);
                 }
                 defenses.remove(i);
             }
@@ -422,8 +376,8 @@ public class GameWorld {
         switch (phase) {
             case DAY:
                 showBanner("DAY " + cycle.getNight());
-                payCrew();
-                duwendeGift();
+                crew.payCrew();
+                folklore.morningGift();
                 break;
             case DUSK:
                 showBanner("DUSK - get ready");
@@ -433,9 +387,7 @@ public class GameWorld {
                 }
                 break;
             case NIGHT:
-                for (Survivor sv : survivors) {
-                    sv.newNight();
-                }
+                crew.startNight();
                 sea.clear();             // the fish go deep in the dark and any crate drifts away
                 holding = false;
                 holdTarget = null;
@@ -457,8 +409,8 @@ public class GameWorld {
                     }
                 }
                 showBanner("DAWN - repair and rebuild");
-                sendBangka(cycle.getNight());
-                monsterEvent(cycle.getNight());
+                crew.sendBangka(cycle.getNight());
+                folklore.dawnEvent(cycle.getNight());
                 break;
         }
         if (cycle.isFinished() && outcome == Outcome.PLAYING) {
@@ -663,7 +615,7 @@ public class GameWorld {
             double reach = under.isAtSea() ? Constants.FISH_REACH + upgrades.extraFishReach() : Constants.LAND_REACH;
             if (!inReach(under.getX(), under.getY(), reach)) {
                 if (holdTarget != under) {   // one reminder per spot, not one every frame
-                    popups.add(new Popup(under.getX(), under.getY() - 12, "Too far - walk closer", Color.LIGHT_GRAY));
+                    effects.popup(under.getX(), under.getY() - 12, "Too far - walk closer", Color.LIGHT_GRAY);
                 }
                 holdTarget = under;
                 holdProgress = 0;
@@ -673,9 +625,9 @@ public class GameWorld {
 
         if (under != null && !under.isAvailable()) {
             if (holdTarget != under) {   // one reminder per spot, not one every frame
-                popups.add(new Popup(under.getX(), under.getY() - 12,
+                effects.popup(under.getX(), under.getY() - 12,
                         under instanceof Punso ? (punso.isAwake() ? "The duwende is your friend" : "The mound is quiet") : "Nothing left",
-                        Color.LIGHT_GRAY));
+                        Color.LIGHT_GRAY);
             }
             holdTarget = under;
             holdProgress = 0;
@@ -706,12 +658,12 @@ public class GameWorld {
 
     private void collect(Harvestable target) {
         if (target instanceof Punso) {
-            giveGift();
+            folklore.giveGift();
             return;
         }
         ResourceType carried = target.getType().getStock();   // a tree gives bamboo
         if (carried == ResourceType.BAMBOO && inventory.get(ResourceType.BAMBOO) >= Constants.BAMBOO_CAP) {
-            popups.add(new Popup(target.getX(), target.getY() - 14, "Bamboo full (" + Constants.BAMBOO_CAP + ")", new Color(255, 200, 120)));
+            effects.popup(target.getX(), target.getY() - 14, "Bamboo full (" + Constants.BAMBOO_CAP + ")", new Color(255, 200, 120));
             return;   // the node keeps its bamboo
         }
         int gained = target.harvest();
@@ -724,7 +676,7 @@ public class GameWorld {
         if (type.getMeals() > 1) {
             text += " (" + type.getMeals() + " meals)";
         }
-        popups.add(new Popup(target.getX(), target.getY() - 14, text, type.getColor()));
+        effects.popup(target.getX(), target.getY() - 14, text, type.getColor());
     }
 
     // ------------------------------------------------------------------
@@ -735,7 +687,7 @@ public class GameWorld {
         if (cycle.isNight()) {
             return;
         }
-        boolean fast = radio.getSignal() >= Constants.CRATE_RADIO_STRONG || crateBoosted();
+        boolean fast = radio.getSignal() >= Constants.CRATE_RADIO_STRONG || crew.boostsCrates();
         for (Harvestable gone : sea.update(fast, type -> oreLeftOnMap(type))) {
             if (gone == holdTarget) {   // it swam away while you were harvesting it
                 holdTarget = null;
@@ -760,7 +712,7 @@ public class GameWorld {
         if (!cycle.isNight()) {
             SupplyCrate crate = sea.spawnCrate(type -> oreLeftOnMap(type));
             if (crate != null) {
-                popups.add(new Popup(crate.getX(), crate.getY() - 14, "Supply crate!", new Color(255, 225, 120)));
+                effects.popup(crate.getX(), crate.getY() - 14, "Supply crate!", new Color(255, 225, 120));
             }
         }
     }
@@ -798,15 +750,15 @@ public class GameWorld {
         int col = x / Constants.TILE_SIZE;
         int row = y / Constants.TILE_SIZE;
         if (x < 0 || y < 0 || !canPlaceNet(col, row)) {
-            popups.add(new Popup(x, y - 6, "Shallow water only", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Shallow water only", Color.LIGHT_GRAY);
             return;
         }
         if (!tileInBuildReach(col, row)) {
-            popups.add(new Popup(x, y - 6, "Too far - walk closer", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Too far - walk closer", Color.LIGHT_GRAY);
             return;
         }
         if (!inventory.spend(ResourceType.BAMBOO, Net.COST_BAMBOO)) {
-            popups.add(new Popup(x, y - 6, "Need " + Net.COST_BAMBOO + " bamboo", new Color(255, 150, 120)));
+            effects.popup(x, y - 6, "Need " + Net.COST_BAMBOO + " bamboo", new Color(255, 150, 120));
             return;
         }
         defenses.add(new Net(col, row));
@@ -816,15 +768,15 @@ public class GameWorld {
         int col = x / Constants.TILE_SIZE;
         int row = y / Constants.TILE_SIZE;
         if (x < 0 || y < 0 || !canPlaceMine(col, row)) {
-            popups.add(new Popup(x, y - 6, "Water near the island only", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Water near the island only", Color.LIGHT_GRAY);
             return;
         }
         if (!tileInBuildReach(col, row)) {
-            popups.add(new Popup(x, y - 6, "Too far - walk closer", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Too far - walk closer", Color.LIGHT_GRAY);
             return;
         }
         if (!inventory.spend(ResourceType.NICKEL, Mine.COST_NICKEL)) {
-            popups.add(new Popup(x, y - 6, "Need " + Mine.COST_NICKEL + " nickel", new Color(255, 150, 120)));
+            effects.popup(x, y - 6, "Need " + Mine.COST_NICKEL + " nickel", new Color(255, 150, 120));
             return;
         }
         defenses.add(new Mine(col, row));
@@ -874,19 +826,19 @@ public class GameWorld {
         int col = x / Constants.TILE_SIZE;
         int row = y / Constants.TILE_SIZE;
         if (x < 0 || y < 0 || !canPlaceTorch(col, row)) {
-            popups.add(new Popup(x, y - 6, "Free land only", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Free land only", Color.LIGHT_GRAY);
             return;
         }
         if (torchCount() >= Constants.TORCH_MAX) {
-            popups.add(new Popup(x, y - 6, "Only " + Constants.TORCH_MAX + " parols", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Only " + Constants.TORCH_MAX + " parols", Color.LIGHT_GRAY);
             return;
         }
         if (!tileInBuildReach(col, row)) {
-            popups.add(new Popup(x, y - 6, "Too far - walk closer", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Too far - walk closer", Color.LIGHT_GRAY);
             return;
         }
         if (!inventory.spend(ResourceType.BAMBOO, Constants.TORCH_COST_BAMBOO)) {
-            popups.add(new Popup(x, y - 6, "Need " + Constants.TORCH_COST_BAMBOO + " bamboo", new Color(255, 150, 120)));
+            effects.popup(x, y - 6, "Need " + Constants.TORCH_COST_BAMBOO + " bamboo", new Color(255, 150, 120));
             return;
         }
         defenses.add(new Torch(col, row));
@@ -917,101 +869,23 @@ public class GameWorld {
             return;
         }
         if (!tileInBuildReach(col, row)) {
-            popups.add(new Popup(x, y - 6, "Too far", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Too far", Color.LIGHT_GRAY);
             return;
         }
         if (panaCount() >= Constants.PANA_MAX) {
-            popups.add(new Popup(x, y - 6, "Only " + Constants.PANA_MAX + " towers", Color.LIGHT_GRAY));
+            effects.popup(x, y - 6, "Only " + Constants.PANA_MAX + " towers", Color.LIGHT_GRAY);
             return;
         }
         if (!inventory.spend(ResourceType.BAMBOO, Constants.PANA_COST_BAMBOO)) {
-            popups.add(new Popup(x, y - 6, "Need " + Constants.PANA_COST_BAMBOO + " bamboo", new Color(255, 150, 120)));
+            effects.popup(x, y - 6, "Need " + Constants.PANA_COST_BAMBOO + " bamboo", new Color(255, 150, 120));
             return;
         }
         defenses.add(new PanaTower(col, row));
     }
 
     // ------------------------------------------------------------------
-    // SURVIVORS (they come by bangka at dawn after nights 2, 4 and 6)
+    // THE WORKSHOP (tool upgrades). The survivors live in SurvivorManager.
     // ------------------------------------------------------------------
-
-    private void updateSurvivors() {
-        for (int i = boats.size() - 1; i >= 0; i--) {
-            Bangka boat = boats.get(i);
-            boat.update();
-            Survivor passenger = boat.releaseCargo();
-            if (passenger != null) {
-                survivors.add(passenger);
-                announcer.story(passenger.getArrivalTitle(), passenger.getArrivalLine(), 8);
-            }
-            if (boat.isGone()) {
-                boats.remove(i);
-            }
-        }
-        boolean shift = cycle.getPhase() == Phase.DAY;
-        for (Survivor sv : survivors) {
-            int bamboo = sv.work(shift, map, nodes, survivors, post.getX(), post.getY());
-            if (bamboo > 0) {
-                ResourceType load = sv.getDeliveredType();
-                inventory.add(load, bamboo);
-                popups.add(new Popup(sv.getX(), sv.getY() - 26, "+" + bamboo + " " + load.getLabel(), load.getColor()));
-            }
-            sv.update(map);
-            sv.act(post, radio, ships, frame);
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // MENDER (Tonyo)
-    // ------------------------------------------------------------------
-
-    /** A survivor who mends fixes the most worn Durable defense for free, one point every few seconds. */
-    private void updateMenders() {
-        boolean anyMender = false;
-        for (Survivor sv : survivors) {
-            if (sv.mendsDefenses() && sv.isIdle()) {
-                anyMender = true;
-            }
-        }
-        if (!anyMender) {
-            return;
-        }
-        menderTimer = Math.min(Constants.MENDER_INTERVAL, menderTimer + 1);
-        if (menderTimer < Constants.MENDER_INTERVAL) {
-            return;
-        }
-        Durable worst = null;
-        double worstRatio = 1.0;
-        for (Defense d : defenses) {
-            if (d instanceof Durable) {
-                Durable du = (Durable) d;
-                double ratio = du.getDurability() / (double) du.getMaxDurability();
-                if (ratio < worstRatio) {
-                    worstRatio = ratio;
-                    worst = du;
-                }
-            }
-        }
-        if (worst != null) {
-            worst.restore(1);
-            popups.add(new Popup(worst.getCenterX(), worst.getCenterY() - 14, "mended", new Color(150, 240, 150)));
-            menderTimer = 0;
-        }
-    }
-
-    /** At the start of each day every survivor asks for their wage (meals). No meals: they rest. */
-    private void payCrew() {
-        for (Survivor sv : survivors) {
-            if (!sv.needsWage()) {
-                continue;
-            }
-            boolean paid = inventory.spendMeals(Constants.WORKER_WAGE_MEALS);
-            sv.startDay(paid);
-            popups.add(new Popup(sv.getX(), sv.getY() - 26,
-                    paid ? "-" + Constants.WORKER_WAGE_MEALS + " meal: working" : "No meals: resting",
-                    paid ? new Color(160, 230, 160) : new Color(255, 160, 130)));
-        }
-    }
 
     /** Keys 5 to 9 (or a click in the Workshop): buy the next level of a tool. */
     public void buyUpgrade(Upgrades.Gear gear) {
@@ -1033,122 +907,17 @@ public class GameWorld {
         return upgrades;
     }
 
-    private boolean crateBoosted() {
-        for (Survivor sv : survivors) {
-            if (sv.boostsCrates()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // ------------------------------------------------------------------
-    // FOLKLORE ALLIES (story events at dawn): the Lapu-Lapu stone, the duwende, then the manananggal
+    // FOLKLORE: the story allies and their dawn events live in FolkloreEvents; the world only calls them
     // ------------------------------------------------------------------
-
-    private void monsterEvent(int night) {
-        if (night == Constants.DUWENDE_NIGHT) {
-            punso.stir();
-            tellStory("A small mound on the west shore",
-                    "Tabi-tabi po. Something tiny watches from the punso. Hold the mouse on it to leave a gift: "
-                            + Constants.DUWENDE_GIFT_BAMBOO + " bamboo.");
-        }
-        if (night == Constants.STATUE_NIGHT) {
-            tellStory("The stone on the northeast islet",
-                    "Lapu-Lapu stopped the invaders once. The old people say he was turned to stone, not killed. Some say he is only sleeping.");
-        } else if (night == Constants.MANANANGGAL_NIGHT && !hasManananggal()) {
-            survivors.add(newManananggal(-30, post.getY() - 50));
-            Survivor she = survivors.get(survivors.size() - 1);
-            tellStory(she.getArrivalTitle(), she.getArrivalLine());
-        }
-    }
-
-    private boolean hasManananggal() {
-        for (Survivor sv : survivors) {
-            if (sv instanceof Manananggal) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private Manananggal newManananggal(double startX, double startY) {
-        return new Manananggal(startX, startY, post.getX() + 30, post.getY() - 26);
-    }
 
     private void tellStory(String title, String text) {
         announcer.story(title, text, 8);
     }
 
-    /** The hold on the punso is full: pay the gift of bamboo. Not enough: nothing is taken. */
-    private void giveGift() {
-        if (!punso.isAvailable()) {
-            return;
-        }
-        if (!inventory.spend(ResourceType.BAMBOO, Constants.DUWENDE_GIFT_BAMBOO)) {
-            popups.add(new Popup(punso.getX(), punso.getY() - 26,
-                    "He wants " + Constants.DUWENDE_GIFT_BAMBOO + " bamboo", new Color(255, 160, 130)));
-            return;
-        }
-        punso.wake();
-        popups.add(new Popup(punso.getX(), punso.getY() - 26, "The duwende smiles", new Color(255, 215, 120)));
-        tellStory("The duwende is pleased", "\"Salamat sa paggalang. Every morning I will leave you something from under the earth.\"");
-    }
-
-    /**
-     * Every morning an awake duwende leaves a different gift, in a four-day rotation, so he is useful at every stage:
-     * ore (the one you have least of, sometimes gold), two fruits (meals), a supply crate, or a mended post and radio.
-     */
-    private void duwendeGift() {
-        if (!punso.isAwake()) {
-            return;
-        }
-        String text;
-        Color color = new Color(255, 225, 140);
-        switch (giftDay++ % 4) {
-            case 0:
-                ResourceType gift;
-                if (random.nextInt(100) < 15) {
-                    gift = ResourceType.GOLD;
-                } else {
-                    gift = ResourceType.COPPER;
-                    ResourceType[] ores = {ResourceType.NICKEL, ResourceType.CHROMITE};
-                    for (ResourceType ore : ores) {
-                        if (inventory.get(ore) < inventory.get(gift)) {
-                            gift = ore;
-                        }
-                    }
-                }
-                inventory.add(gift, 1);
-                text = "+1 " + gift.getLabel();
-                color = gift.getColor();
-                break;
-            case 1:
-                inventory.add(ResourceType.FRUIT, 2);
-                text = "+2 Fruit (meals)";
-                color = ResourceType.FRUIT.getColor();
-                break;
-            case 2:
-                sea.spawnCrate(type -> oreLeftOnMap(type));
-                text = "A crate washes ashore";
-                break;
-            default:
-                post.repair(4);
-                radio.restore(3);
-                text = "Post and radio mended";
-                color = new Color(160, 230, 160);
-                break;
-        }
-        popups.add(new Popup(punso.getX(), punso.getY() - 26, text + " (duwende)", color));
-    }
-
     /** Test key H: wake the duwende, and bring the manananggal right now. */
     public void testMonsters() {
-        punso.wake();
-        if (!hasManananggal()) {
-            survivors.add(newManananggal(post.getX() + 30, post.getY() - 26));
-        }
-        tellStory("Allies of the old stories", "The duwende gives gifts. The manananggal hunts at night.");
+        folklore.testAllies();
     }
 
     public RadioVoices getVoices() {
@@ -1159,71 +928,9 @@ public class GameWorld {
         return punso;
     }
 
-    /** Which survivor comes after this night? 0, 1 or 2, or -1 if none. */
-    private int arrivalIndex(int night) {
-        for (int i = 0; i < ARRIVAL_NIGHTS.length; i++) {
-            if (ARRIVAL_NIGHTS[i] == night) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    /** A new survivor, standing "index" (0, 1, 2): where they land and where they will stand near the post. */
-    private Survivor makeSurvivor(int index, double startX, double startY) {
-        double px = post.getX();
-        double py = post.getY();
-        switch (index) {
-            case 0:
-                return new KaInday(startX, startY, px - 22, py + 10);
-            case 1:
-                return new Migo(startX, startY, px + 24, py + 12);
-            default:
-                return new Tonyo(startX, startY, px - 10, py - 20);
-        }
-    }
-
-    /** Finds the shore at the post's row on the west (even index) or east (odd index) side. */
-    private double[] shoreAt(boolean west) {
-        int row = Constants.POST_ROW;
-        if (west) {
-            int c = 0;
-            while (c < Constants.MAP_COLS && map.isWater(row, c)) {
-                c++;
-            }
-            return new double[]{(c - 1) * Constants.TILE_SIZE + Constants.TILE_SIZE / 2.0, c * Constants.TILE_SIZE + Constants.TILE_SIZE / 2.0};   // water x, first land x
-        }
-        int c = Constants.MAP_COLS - 1;
-        while (c >= 0 && map.isWater(row, c)) {
-            c--;
-        }
-        return new double[]{(c + 1) * Constants.TILE_SIZE + Constants.TILE_SIZE / 2.0, c * Constants.TILE_SIZE + Constants.TILE_SIZE / 2.0};
-    }
-
-    private void sendBangka(int night) {
-        int index = arrivalIndex(night);
-        if (index < 0) {
-            return;
-        }
-        boolean west = index % 2 == 0;
-        double[] shore = shoreAt(west);
-        double y = Constants.POST_ROW * Constants.TILE_SIZE + Constants.TILE_SIZE / 2.0;
-        double startX = west ? -24 : Constants.INTERNAL_WIDTH + 24;
-        Survivor passenger = makeSurvivor(index, shore[1], y + 4);
-        boats.add(new Bangka(startX, y, shore[0], passenger));
-    }
-
     /** Test/demo key (J): all three survivors are at the post right now. */
     public void testSurvivors() {
-        for (Survivor sv : survivors) {
-            if (!(sv instanceof Manananggal)) {
-                return;   // the three have already come
-            }
-        }
-        for (int i = 0; i < ARRIVAL_NIGHTS.length; i++) {
-            survivors.add(makeSurvivor(i, post.getX(), post.getY() + 6));   // they step out from the post to their spots
-        }
-        announcer.story("Everyone made it", "Ka Inday, Migo and Tonyo are at the post.", 4);
+        crew.testSurvivors();
     }
 
     public ArrayList<Survivor> getSurvivors() {
@@ -1242,6 +949,10 @@ public class GameWorld {
         return announcer.getStoryFade();
     }
 
+    // ------------------------------------------------------------------
+    // THE GUN, REPAIRS, AND SPENDING ORE (keys R, C, V, G)
+    // ------------------------------------------------------------------
+
     /** Click a LIT ship to shoot it. You cannot hit what the beam has not found. */
     private void fire(int x, int y) {
         if (gunCooldown > 0) {
@@ -1257,16 +968,14 @@ public class GameWorld {
             return;
         }
         if (!inReach(target.getX(), target.getY(), Constants.FIRE_RANGE + upgrades.extraGunRange())) {
-            popups.add(new Popup(target.getX(), target.getY() - 10, "Out of range", Color.LIGHT_GRAY));
+            effects.popup(target.getX(), target.getY() - 10, "Out of range", Color.LIGHT_GRAY);
             return;
         }
         gunCooldown = Constants.GUN_COOLDOWN;
         target.hit(GUN_DAMAGE);
-        shotX = target.getX();
-        shotY = target.getY();
-        shotTimer = 6;
+        effects.gunshot(target.getX(), target.getY());
         if (target.isDead()) {
-            popups.add(new Popup(shotX, shotY - 10, "Sunk!", new Color(255, 230, 120)));
+            effects.popup(target.getX(), target.getY() - 10, "Sunk!", new Color(255, 230, 120));
         }
     }
 
@@ -1357,7 +1066,7 @@ public class GameWorld {
 
     /** A short message over the post. */
     private void say(String text, Color color) {
-        popups.add(new Popup(post.getX(), post.getY() - 30, text, color));
+        effects.popup(post.getX(), post.getY() - 30, text, color);
     }
 
     // ------------------------------------------------------------------
@@ -1394,7 +1103,7 @@ public class GameWorld {
     }
 
     public List<Bangka> getBoats() {
-        return Collections.unmodifiableList(boats);
+        return Collections.unmodifiableList(crew.getBoats());
     }
 
     public Lighthouse getLighthouse() {
@@ -1407,20 +1116,20 @@ public class GameWorld {
 
     /** Frames left to draw the tanod's last gunshot (0 = nothing to draw). */
     public int getShotTimer() {
-        return shotTimer;
+        return effects.getShotTimer();
     }
 
     public double getShotX() {
-        return shotX;
+        return effects.getShotX();
     }
 
     public double getShotY() {
-        return shotY;
+        return effects.getShotY();
     }
 
     /** Raider shots still on screen: {fromX, fromY, toX, toY, framesLeft}. */
     public List<double[]> getTracers() {
-        return Collections.unmodifiableList(tracers);
+        return effects.getTracers();
     }
 
     /** The flare in the air or burning, or null. */
@@ -1452,11 +1161,11 @@ public class GameWorld {
     }
 
     public List<Explosion> getExplosions() {
-        return Collections.unmodifiableList(explosions);
+        return effects.getExplosions();
     }
 
     public List<Popup> getPopups() {
-        return Collections.unmodifiableList(popups);
+        return effects.getPopups();
     }
 
     /** Where the mouse is, in game pixels. */
