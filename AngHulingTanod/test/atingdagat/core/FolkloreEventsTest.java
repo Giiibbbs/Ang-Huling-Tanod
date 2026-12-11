@@ -6,6 +6,9 @@ import static org.junit.Assert.assertTrue;
 
 import atingdagat.economy.Inventory;
 import atingdagat.economy.ResourceType;
+import atingdagat.defense.LapuLapuStone;
+import atingdagat.entities.KaInday;
+import atingdagat.entities.LapuLapu;
 import atingdagat.entities.Manananggal;
 import atingdagat.entities.Post;
 import atingdagat.entities.Radio;
@@ -38,8 +41,9 @@ public class FolkloreEventsTest {
         announcer = new Announcer();
         survivors = new ArrayList<>();
         popups = new ArrayList<>();
-        SeaLife sea = new SeaLife(new TileMap(Constants.MAP_FILE), random);
-        folklore = new FolkloreEvents(post, radio, inventory, sea, announcer, survivors, popups, random, type -> 5);
+        TileMap map = new TileMap(Constants.MAP_FILE);
+        SeaLife sea = new SeaLife(map, random);
+        folklore = new FolkloreEvents(map, post, radio, inventory, sea, announcer, survivors, popups, random, type -> 5);
     }
 
     private int manananggals() {
@@ -131,6 +135,90 @@ public class FolkloreEventsTest {
         folklore.dawnEvent(Constants.MANANANGGAL_NIGHT);
         folklore.testAllies();
         assertEquals(1, manananggals());
+    }
+
+    // ------------------------------------------------------------------
+    // Waking Lapu-Lapu
+    // ------------------------------------------------------------------
+
+    private int lapus() {
+        int n = 0;
+        for (Survivor sv : survivors) {
+            if (sv instanceof LapuLapu) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private void kaIndayArrives() {
+        survivors.add(new KaInday(post.getX(), post.getY(), post.getX() - 22, post.getY() + 10));
+    }
+
+    @Test
+    public void theStoneSleepsUntilHisStoryIsTold() {
+        assertEquals(LapuLapuStone.State.SLEEPING, folklore.getStatue().getState());
+        assertFalse(folklore.getStatue().isAvailable());
+        folklore.dawnEvent(Constants.STATUE_NIGHT);
+        assertEquals(LapuLapuStone.State.LISTENING, folklore.getStatue().getState());
+        assertTrue(folklore.getStatue().isAvailable());
+    }
+
+    @Test
+    public void noBabaylanNoOffering() {
+        folklore.dawnEvent(Constants.STATUE_NIGHT);
+        inventory.add(ResourceType.GOLD, Constants.LAPU_COST_GOLD);
+        folklore.offerCoins();
+        assertEquals("the gold is kept", Constants.LAPU_COST_GOLD, inventory.get(ResourceType.GOLD));
+        assertEquals(LapuLapuStone.State.LISTENING, folklore.getStatue().getState());
+        assertEquals("a popup says why", 1, popups.size());
+    }
+
+    @Test
+    public void notEnoughGoldNoOffering() {
+        folklore.dawnEvent(Constants.STATUE_NIGHT);
+        kaIndayArrives();
+        inventory.add(ResourceType.GOLD, Constants.LAPU_COST_GOLD - 1);
+        folklore.offerCoins();
+        assertEquals(Constants.LAPU_COST_GOLD - 1, inventory.get(ResourceType.GOLD));
+        assertEquals(LapuLapuStone.State.LISTENING, folklore.getStatue().getState());
+    }
+
+    @Test
+    public void theOfferingWakesHimAtTheNextDawn() {
+        folklore.dawnEvent(Constants.STATUE_NIGHT);
+        kaIndayArrives();
+        inventory.add(ResourceType.GOLD, Constants.LAPU_COST_GOLD);
+        folklore.offerCoins();
+        assertEquals("the gold is thrown", 0, inventory.get(ResourceType.GOLD));
+        assertEquals(LapuLapuStone.State.OFFERED, folklore.getStatue().getState());
+        assertEquals("The pag-anito", announcer.getStoryTitle());
+        assertEquals("not awake before dawn", 0, lapus());
+
+        folklore.dawnEvent(Constants.STATUE_NIGHT + 1);
+        assertEquals(LapuLapuStone.State.EMPTY, folklore.getStatue().getState());
+        assertEquals(1, lapus());
+        folklore.morningGift();
+        assertEquals("his story is told in the morning", "The stone is empty", announcer.getStoryTitle());
+    }
+
+    @Test
+    public void wakingHimDoesNotSkipTheManananggal() {
+        folklore.dawnEvent(Constants.STATUE_NIGHT);
+        kaIndayArrives();
+        inventory.add(ResourceType.GOLD, Constants.LAPU_COST_GOLD);
+        folklore.offerCoins();
+        folklore.dawnEvent(Constants.MANANANGGAL_NIGHT);   // the same dawn she comes
+        assertEquals(1, lapus());
+        assertEquals(1, manananggals());
+    }
+
+    @Test
+    public void theTestKeyWakesHimOnlyOnce() {
+        folklore.testAllies();
+        folklore.testAllies();
+        assertEquals(1, lapus());
+        assertEquals(LapuLapuStone.State.EMPTY, folklore.getStatue().getState());
     }
 
     @Test

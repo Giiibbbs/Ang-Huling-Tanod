@@ -37,4 +37,12 @@ public interface Harvestable {
     default boolean isAtSea() {
         return false;
     }
+
+    /**
+     * What the popup says when the mouse is held on this but it cannot be taken right now
+     * (isAvailable() is false). Most things are simply used up; the punso and the stone say more.
+     */
+    default String getQuietText() {
+        return "Nothing left";
+    }
 }

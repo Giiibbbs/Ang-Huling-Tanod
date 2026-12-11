@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ang Huling Tanod night demo</title>
+<meta name="claude:search" content="A playable pixelated 3D night scene for a tower-defense island game: a low-poly island rendered at low resolution so it looks like pixel art, a lighthouse spotlight you aim with the mouse, glowing parol lanterns, a stone guardian and enemy boats that only show in the light. Walk the volunteer with WASD and click a lit boat to sink it. Made from code-built 3D shapes, no AI images.">
+<style>
+/* VOICE: night watch on a Filipino island, quiet and warm
+   IDEA: the game screen is a watchtower window at night
+   PICTURE: the playable pixel-3D canvas itself, top of the page
+   COLOUR and TYPE: deep night navy ground, parol amber accent; Fraunces titles, Inter text
+   LAYOUT: modest title, framed canvas, controls row, short notes */
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a30;--ink:#e9e4d6;--dim:#a9b0c4;--amber:#ffb85c;--edge:#26304d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;600&display=swap">
+</head>
+<body>
+<style>
+.top{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 10px}
+h1{font:700 clamp(28px,4vw,44px)/1.05 Fraunces,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--dim);margin:0;max-width:72ch}
+.frame{max-width:1240px;margin:12px auto;padding:0 max(4vw,16px)}
+.screen{position:relative;border:2px solid var(--edge);border-radius:14px;overflow:hidden;background:#05070f;box-shadow:0 20px 60px #0008;aspect-ratio:16/9}
+#c{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair;touch-action:none}
+.hud{position:absolute;left:12px;top:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:#0b1020cc;border:1px solid #ffffff22;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+.chip b{color:var(--amber)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);text-align:center;padding:16px}
+.keys{display:flex;flex-wrap:wrap;gap:10px 22px;color:var(--dim);font-size:15px;margin:12px 0 0}
+kbd{font:600 13px Inter,sans-serif;background:var(--panel);border:1px solid var(--edge);border-bottom-width:3px;border-radius:6px;padding:2px 7px;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.notes{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px) 40px;color:var(--dim);font-size:15px}
+.notes p{max-width:75ch;margin:6px 0}
+</style>
+<header class="top">
+  <h1>Ang Huling Tanod, in pixel 3D</h1>
+  <p class="sub">Isla Dulo, redesigned: a south bay and a cove where the boats land, a stone cove in the west,, cliffs along the north, a rocky point for the lighthouse, reefs, two hills, and a narrow channel to the islet where Lapu-Lapu keeps watch. Simple 3D shapes drawn at a tiny resolution. No AI images.</p>
+</header>
+<section class="frame">
+  <div class="screen">
+    <canvas id="c" aria-label="Pixelated 3D night scene of the island with a lighthouse spotlight"></canvas>
+    <div class="hud"><span class="chip">Night <b>1</b></span><span class="chip">Sunk <b id="sunk">0</b></span><span class="chip">Landed <b id="landed">0</b></span></div>
+    <div class="loading" id="loading">Building the island…</div>
+  </div>
+  <div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk the tanod</span><span>Move the mouse to aim the lighthouse</span><span>Click a lit boat to sink it</span></div>
+  <div class="row">
+    <button id="dayBtn" aria-pressed="false">Show daytime</button>
+    <button id="resBtn" aria-pressed="false">Sharper pixels</button>
+    <button id="pauseBtn" aria-pressed="false">Pause</button>
+  </div>
+</section>
+<section class="notes">
+  <p>How it works: a normal 3D scene (the island is shaped by a height formula: hills, coves and cliffs; a real spotlight, shadows and lamps) is drawn at 480 × 270, then each pixel is shown as a block, with the colours stepped and dithered like pixel art. This is the "pixel 3D" style used by several recent indie games.</p>
+  <p>Everything here is plain shapes made in code: cylinders, cones and boxes. A real version would swap them for free low-poly models, and the pixel look would stay.</p>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const load=document.getElementById('loading');
+if(!window.THREE){load.textContent='Could not load the 3D library. Check your connection and reload.'}else{
+// ---- Isla Dulo, designed: coves, a lighthouse point, north cliffs, reefs, hills, a channel to the islet ----
+function hash(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
+function vnoise(x,z){const x0=Math.floor(x),z0=Math.floor(z),fx=x-x0,fz=z-z0,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz);
+ const a=hash(x0,z0),b=hash(x0+1,z0),c=hash(x0,z0+1),d=hash(x0+1,z0+1);return a+(b-a)*sx+(c-a)*sz+(a-b-c+d)*sx*sz}
+function fbm(x,z){return vnoise(x*0.18,z*0.18)*0.55+vnoise(x*0.4+7,z*0.4+3)*0.3+vnoise(x*0.9+2,z*0.9+9)*0.15}
+const blob=(x,z,cx,cz,rx,rz)=>Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+// "land value": above 0 is land
+function landValue(x,z,bays=true){
+ let v=blob(x,z,0,0,16,9.5)*1.0+blob(x,z,-8,2,9,6.5)*0.55+blob(x,z,8,-1,9,6)*0.55
+      +blob(x,z,-15,7,6.5,1.9)*0.8            // the lighthouse point, reaching south-west
+      +blob(x,z,15,-5.5,4.5,3)*0.45;          // the east shoulder facing the islet
+ if(bays){v-=blob(x,z,-3,7.4,4.6,2.7)*1.45;               // the south bay (main landing beach)
+ v-=blob(x,z,-13.2,-1.6,3,2.6)*1.6;           // the west cove
+ v-=blob(x,z,11.5,6.2,3.1,2.4)*1.4;}             // the south-east cove
+ v+=(fbm(x,z)-0.5)*0.32;                      // ragged coastline
+ v+=blob(x,z,22.5,-11,3.2,2.4)*0.95;          // the islet, across a narrow channel
+ return v-0.5}
+// how much a spot is a beach (wide gentle sand) instead of a cliff
+function beachness(x,z){return Math.min(1,blob(x,z,-3,5.2,6.5,3)+blob(x,z,11.5,4.6,4.5,3)+blob(x,z,17,-6,3.8,3.2)*1.2+blob(x,z,22.5,-11,4,3))}
+function stoneCove(x,z){return sstep(0.15,0.6,blob(x,z,-13.2,-1.6,5,4.2))}
+const bayMask=(x,z)=>blob(x,z,-3,7.4,4.6,2.7)+blob(x,z,-16.2,-1.2,3.2,2.8)+blob(x,z,11.5,6.2,3.1,2.4);
+function heightAt(x,z){
+ let v=landValue(x,z);
+ if(v<0){ v=Math.min(-0.001,Math.max(v,landValue(x,z,false)-0.28));   // the sea floor ignores the coves, so they stay shallow lagoons
+ // sea floor: a shallow reef shelf, then a drop to deep water
+  const reef=v>-0.16?-0.02+v*0.4:-0.085+(v+0.16)*5;return Math.max(-2.2,reef)}
+ const north=sstep(-2,-8,z)*(1-beachness(x,z));           // the north side is cliffs
+ const b=beachness(x,z),k=2.2*(1-b*0.8);
+ let h=0.2+v*k+north*sstep(0,0.06,v)*1.6;                   // the north coast rises straight out of the sea
+ h+=blob(x,z,-3,-3,5.5,3.8)*3.6+blob(x,z,7,-3,4.5,3.2)*2.7+blob(x,z,2,-4,9,4)*0.8+blob(x,z,-19,7.6,2,1.3)*1.4+blob(x,z,22.5,-11,1.6,1.2)*0.7;   // two hills, and the lighthouse rock
+ const sc=stoneCove(x,z);if(sc>0)h+=sstep(0,0.12,v)*sc*2.6;   // the stone cove: rock walls around the water
+ return h}
+function slopeAt(x,z){return Math.hypot(heightAt(x+0.25,z)-heightAt(x-0.25,z),heightAt(x,z+0.25)-heightAt(x,z-0.25))*2}
+const isLand=(x,z)=>heightAt(x,z)>0.25;
+function nearestLand(tx,tz,hmin,hmax){let best=[tx,tz],bd=1e9;for(let x=tx-8;x<=tx+8;x+=0.25)for(let z=tz-8;z<=tz+8;z+=0.25){const h=heightAt(x,z);if(h>hmin&&h<hmax&&slopeAt(x,z)<0.6){const d=Math.hypot(x-tx,z-tz);if(d<bd){bd=d;best=[x,z]}}}return best}
+
+// --- renderer at low resolution ---
+const cv=document.getElementById('c');let RW=480,RH=270;
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:false});ren.setPixelRatio(1);ren.setSize(RW,RH,false);
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.BasicShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#070b1c');
+const VW=50,VH=VW*9/16;const cam=new THREE.OrthographicCamera(-VW/2,VW/2,VH/2,-VH/2,1,200);cam.position.set(1,30,33);cam.lookAt(1,0,0.5);
+let rt=new THREE.WebGLRenderTarget(RW,RH,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+const post=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const postMat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},res:{value:new THREE.Vector2(RW,RH)},levels:{value:9}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position,1.);}',
+ fragmentShader:`uniform sampler2D t;uniform vec2 res;uniform float levels;varying vec2 v;
+ float bayer(vec2 p){int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));int i=x+y*4;float b=0.;
+ if(i==0)b=0.;else if(i==1)b=8.;else if(i==2)b=2.;else if(i==3)b=10.;else if(i==4)b=12.;else if(i==5)b=4.;else if(i==6)b=14.;else if(i==7)b=6.;
+ else if(i==8)b=3.;else if(i==9)b=11.;else if(i==10)b=1.;else if(i==11)b=9.;else if(i==12)b=15.;else if(i==13)b=7.;else if(i==14)b=13.;else b=5.;return b/16.-.47;}
+ void main(){vec3 c=texture2D(t,v).rgb;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.18);
+ vec2 d=v-.5;c*=1.-.55*smoothstep(.25,.75,length(d*vec2(1.2,1.)));
+ c=floor(c*levels+bayer(v*res)*.55+.5)/levels;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
+post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postMat));
+
+const P=(col,o={})=>new THREE.MeshPhongMaterial(Object.assign({color:col,flatShading:true,shininess:0},o));
+function box(w,h,d,mat,x,y,z){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);b.position.set(x,y,z);b.castShadow=true;b.receiveShadow=true;return b}
+
+// --- terrain ---
+const tg=new THREE.PlaneGeometry(68,40,204,120);tg.rotateX(-Math.PI/2);
+const tp=tg.attributes.position,tcol=[];const cWet=new THREE.Color('#b59d6a'),cSand=new THREE.Color('#e7cf92'),cG1=new THREE.Color('#5e9c3c'),cG2=new THREE.Color('#4a8633'),cG3=new THREE.Color('#77b04a'),cRock=new THREE.Color('#857a6a'),cRock2=new THREE.Color('#6b6256'),cHigh=new THREE.Color("#3f7a2e");
+for(let i=0;i<tp.count;i++){const x=tp.getX(i)+2,z=tp.getZ(i)+1;tp.setX(i,x);tp.setZ(i,z);tp.setY(i,heightAt(x,z))}
+// one flat colour per triangle, so colour edges are crisp instead of smeared
+const tf=tg.toNonIndexed();const fp=tf.attributes.position;
+function groundColor(x,z,h){const n=vnoise(x*0.3+40,z*0.3+40)*0.75+hash(Math.round(x*4),Math.round(z*4))*0.25,sl=slopeAt(x,z);
+ if(stoneCove(x,z)>0.3&&h>0.12)return n<0.5?cRock:cRock2;
+ if(h<0.16)return cWet;
+ if(sl>1.5&&h>0.3)return n<0.5?cRock:cRock2;          // only truly steep ground is bare rock
+ if(h<0.55)return cSand;
+ if(h>2.6)return n<0.6?cHigh:cG2;
+ return n<0.42?cG2:n<0.7?cG1:cG3}
+for(let f=0;f<fp.count;f+=3){const x=(fp.getX(f)+fp.getX(f+1)+fp.getX(f+2))/3,y=(fp.getY(f)+fp.getY(f+1)+fp.getY(f+2))/3,z=(fp.getZ(f)+fp.getZ(f+1)+fp.getZ(f+2))/3;
+ const c=groundColor(x,z,y);for(let k=0;k<3;k++)tcol.push(c.r,c.g,c.b)}
+tf.setAttribute('color',new THREE.Float32BufferAttribute(tcol,3));tg.computeVertexNormals();tf.setAttribute('normal',tg.toNonIndexed().attributes.normal);
+const terrain=new THREE.Mesh(tf,P('#ffffff',{vertexColors:true}));terrain.receiveShadow=true;scene.add(terrain);
+
+// --- water: faceted, moving, shallow near the coast ---
+const wg=new THREE.PlaneGeometry(80,50,120,75);wg.rotateX(-Math.PI/2);const wp=wg.attributes.position,wcol=[],wbase=[];
+const cShallow=new THREE.Color('#4cc4bb'),cReef=new THREE.Color('#2a8fa6'),cDeep=new THREE.Color('#15406e'),cFoam=new THREE.Color('#e2f6f2');
+for(let i=0;i<wp.count;i++){const x=wp.getX(i)+2,z=wp.getZ(i)+1;wp.setX(i,x);wp.setZ(i,z);const d=0.12-heightAt(x,z);const c=d<0.1?cFoam:d<0.3?cShallow.clone().lerp(cReef,(d-0.1)/0.2):cReef.clone().lerp(cDeep,Math.min(1,(d-0.3)/1.2));wcol.push(c.r,c.g,c.b);wbase.push(x,z)}
+wg.setAttribute('color',new THREE.Float32BufferAttribute(wcol,3));
+const water=new THREE.Mesh(wg,P('#ffffff',{vertexColors:true,transparent:true,opacity:0.86,shininess:30,specular:new THREE.Color('#3d5a80')}));water.position.y=0.12;water.receiveShadow=true;scene.add(water);
+
+// --- lights ---
+const hemi=new THREE.HemisphereLight('#4a5aa0','#0b0b18',0.45);scene.add(hemi);
+const moon=new THREE.DirectionalLight('#8ea6ff',0.32);moon.position.set(-20,30,-10);scene.add(moon);
+const sun=new THREE.DirectionalLight('#fff2d6',0);sun.position.set(-15,30,12);sun.castShadow=true;sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+
+// --- lighthouse with a real spotlight ---
+const LHp=nearestLand(-19,7.6,1.0,9);const LH=new THREE.Vector3(LHp[0],0,LHp[1]);LH.y=heightAt(LH.x,LH.z);
+const lh=new THREE.Group();lh.position.copy(LH);scene.add(lh);
+const red=P('#c0443a',{emissive:'#3a0d0a'}),white=P('#ece6d6',{emissive:'#2a2824'}),stone=P('#8d8a84'),dark=P('#2b2b33');
+for(let i=0;i<5;i++){const r1=0.72-i*0.07,r0=r1-0.07;const s=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,0.9,10),i%2?white:red);s.position.y=0.45+i*0.9;s.castShadow=true;lh.add(s)}
+const gal=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.12,10),stone);gal.position.y=4.55;lh.add(gal);
+const lampM=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.55,8),new THREE.MeshBasicMaterial({color:'#fff1b0'}));lampM.position.y=4.9;lh.add(lampM);
+const roof=new THREE.Mesh(new THREE.ConeGeometry(0.48,0.6,8),red);roof.position.y=5.45;lh.add(roof);
+lh.add(box(0.3,0.5,0.1,P('#6b4a2e'),0,0.25,0.7));
+const LAMP=LH.clone();LAMP.y+=4.9;
+const spot=new THREE.SpotLight('#fff1c4',4,46,0.2,0.45,1);spot.position.copy(LAMP);spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.camera.near=0.5;scene.add(spot);scene.add(spot.target);
+const lampGlow=new THREE.PointLight('#ffe7a0',1.6,6,2);lampGlow.position.copy(LAMP);scene.add(lampGlow);
+const BL=38;const bgeo=new THREE.ConeGeometry(BL*Math.tan(0.17),BL,20,1,true);bgeo.translate(0,-BL/2,0);bgeo.rotateX(-Math.PI/2);
+const beam=new THREE.Mesh(bgeo,new THREE.MeshBasicMaterial({color:'#fff1c0',transparent:true,opacity:0.09,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beam.position.copy(LAMP);scene.add(beam);
+
+// --- trees, rocks, the post ---
+const trunkM=P('#6b4a2e'),leafA=P('#3f8a34'),leafB=P('#2f6e2a'),rockM=P('#7d7b76');
+function palm(x,z){const g=new THREE.Group(),y=heightAt(x,z);g.position.set(x,y,z);let px=0,py=0;const lean=(hash(x,z)-0.5)*0.6;
+ for(let i=0;i<4;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,0.6,5),trunkM);px+=lean*0.12;py+=0.55;s.position.set(px,py-0.25,0);s.rotation.z=-lean*0.4;s.castShadow=true;g.add(s)}
+ for(let k=0;k<6;k++){const l=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.05,0.28),k%2?leafA:leafB);const a=k/6*Math.PI*2;l.position.set(px+Math.cos(a)*0.5,py+0.05,Math.sin(a)*0.5);l.rotation.y=-a;l.rotation.z=-0.35;l.castShadow=true;g.add(l)}
+ scene.add(g)}
+function roundTree(x,z){const y=heightAt(x,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.14,0.7,5),trunkM);t.position.set(x,y+0.35,z);t.castShadow=true;scene.add(t);
+ const c=new THREE.Mesh(new THREE.IcosahedronGeometry(0.75+hash(z,x)*0.3,0),hash(x,z)<0.5?leafA:leafB);c.position.set(x,y+1.15,z);c.castShadow=true;c.receiveShadow=true;scene.add(c)}
+const POSTp=nearestLand(2,3,0.9,3);const POST=new THREE.Vector3(POSTp[0],0,POSTp[1]);POST.y=heightAt(POST.x,POST.z);
+const hut=new THREE.Group();hut.position.copy(POST);hut.add(box(1.4,0.8,1.1,P('#7a5634'),0,0.4,0));const rf=new THREE.Mesh(new THREE.ConeGeometry(1.15,0.7,4),P('#b48a4a'));rf.position.y=1.15;rf.rotation.y=Math.PI/4;rf.castShadow=true;hut.add(rf);
+const win=new THREE.Mesh(new THREE.PlaneGeometry(0.25,0.25),new THREE.MeshBasicMaterial({color:'#ffcf6a'}));win.position.set(0.35,0.45,0.56);hut.add(win);scene.add(hut);
+let placed=[];const near=(x,z,d)=>placed.some(p=>Math.hypot(p[0]-x,p[1]-z)<d)||Math.hypot(x-LH.x,z-LH.z)<2.2||Math.hypot(x-POST.x,z-POST.z)<2.2||Math.hypot(x-17.5,z-6.5*-1)<2.4;
+for(let i=0,tries=0;i<40&&tries<6000;tries++){const x=-22+Math.random()*44,z=-10+Math.random()*20;const h=heightAt(x,z);if(h<0.45||slopeAt(x,z)>0.5||stoneCove(x,z)>0.25||near(x,z,1.9))continue;placed.push([x,z]);(h>1.6?roundTree:(h<1.1||i%3)?palm:roundTree)(x,z);i++}
+for(let i=0,tries=0;i<30&&tries<6000;tries++){const x=-24+Math.random()*50,z=-14+Math.random()*26;const h=heightAt(x,z);const cliff=slopeAt(x,z)>0.9&&h>0.2,reef=h<0.05&&h>-0.06;if(!(cliff||reef)||near(x,z,1.2))continue;placed.push([x,z]);const r=new THREE.Mesh(new THREE.DodecahedronGeometry(0.25+Math.random()*0.3,0),rockM);r.position.set(x,h+0.05,z);r.rotation.set(Math.random(),Math.random(),0);r.castShadow=true;scene.add(r);i++}
+
+// --- sea stacks in the stone cove ---
+{const stackM=P('#7d7364');[[-14.2,-0.6,1.2],[-13,0.4,0.7],[-15.2,-2.4,0.9],[-12.4,-1.8,0.5],[-16,-0.2,0.6]].forEach(([x,z,s])=>{const r=new THREE.Mesh(new THREE.DodecahedronGeometry(0.45*s,0),stackM);r.scale.y=1.6;r.position.set(x,-0.1+0.35*s,z);r.rotation.set(Math.random(),Math.random(),0);r.castShadow=true;r.receiveShadow=true;scene.add(r)})}
+
+// --- parols: star lanterns with flickering light ---
+const starShape=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,rad=i%2?0.16:0.38;i?starShape.lineTo(Math.cos(a)*rad,Math.sin(a)*rad):starShape.moveTo(Math.cos(a)*rad,Math.sin(a)*rad)}
+const starGeo=new THREE.ExtrudeGeometry(starShape,{depth:0.12,bevelEnabled:false});
+const parols=[[-3,4.5],[11.5,3.8],[-8,5.5],[-11,6]].map(([tx,tz],i)=>{const [x,z]=nearestLand(tx,tz,0.3,0.75);const y=heightAt(x,z);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.06,1.6,5),P('#a6914f'));pole.position.set(x,y+0.8,z);pole.castShadow=true;scene.add(pole);
+ const st=new THREE.Mesh(starGeo,new THREE.MeshBasicMaterial({color:'#ffb24a'}));st.position.set(x,y+1.8,z);st.lookAt(cam.position);scene.add(st);
+ const L=new THREE.PointLight('#ff9a40',2.2,7,2);L.position.set(x,y+1.8,z);scene.add(L);return{L,ph:i*1.9,x,z}});
+
+// --- Lapu-Lapu, a figure of stone on his beach ---
+const LPp=nearestLand(18,-6.5,0.25,0.7);const LP=new THREE.Vector3(LPp[0],0,LPp[1]);LP.y=heightAt(LP.x,LP.z);const sm=P('#9a9ba1');
+const lapu=new THREE.Group();lapu.position.copy(LP);lapu.add(box(0.16,0.45,0.16,sm,-0.12,0.22,0),box(0.16,0.45,0.16,sm,0.12,0.22,0),box(0.5,0.6,0.3,sm,0,0.75,0),box(0.12,0.5,0.12,sm,-0.33,0.8,0));
+const lh2=new THREE.Mesh(new THREE.IcosahedronGeometry(0.2,0),sm);lh2.position.y=1.25;lapu.add(lh2);
+const kam=box(0.07,0.9,0.05,P('#c9ced8'),0.4,1.35,0);kam.rotation.z=-0.5;lapu.add(kam,box(0.08,0.35,0.08,sm,0.3,0.95,0));
+const crack=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.35,0.02),new THREE.MeshBasicMaterial({color:'#ffc05a'}));crack.position.set(0.02,0.8,0.16);lapu.add(crack);
+lapu.rotation.y=1.5;scene.add(lapu);const lapuL=new THREE.PointLight('#ffb050',0.8,3,2);lapuL.position.set(LP.x,LP.y+0.9,LP.z+0.3);scene.add(lapuL);
+
+// --- the tanod with a lantern ---
+const tanod=new THREE.Group();const skin=P('#a5734d');
+tanod.add(box(0.14,0.38,0.14,P('#4a4a38'),-0.1,0.19,0),box(0.14,0.38,0.14,P('#4a4a38'),0.1,0.19,0),box(0.42,0.48,0.26,P('#e3772e'),0,0.62,0),box(0.1,0.42,0.1,skin,-0.27,0.62,0));
+const head=new THREE.Mesh(new THREE.IcosahedronGeometry(0.19,0),skin);head.position.y=1.03;tanod.add(head,box(0.4,0.07,0.4,P('#c0443a'),0,1.1,0),box(0.36,0.1,0.36,P('#2b1d14'),0,1.18,0));
+const lant=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.18,0.14),new THREE.MeshBasicMaterial({color:'#ffd37a'}));lant.position.set(0.32,0.62,0.1);tanod.add(lant,box(0.1,0.3,0.1,skin,0.27,0.75,0));
+tanod.traverse(o=>{if(o.isMesh)o.castShadow=true});tanod.scale.setScalar(1.4);scene.add(tanod);
+const T={x:POST.x-3,z:POST.z+2};tanod.position.set(T.x,heightAt(T.x,T.z),T.z);
+const lantL=new THREE.PointLight('#ffb860',1.7,6,2);scene.add(lantL);
+
+// --- Kordan boats ---
+const hullShape=new THREE.Shape();hullShape.moveTo(-0.9,-0.3);hullShape.lineTo(0.6,-0.3);hullShape.lineTo(1.1,0);hullShape.lineTo(0.6,0.3);hullShape.lineTo(-0.9,0.3);hullShape.closePath();
+const hullGeo=new THREE.ExtrudeGeometry(hullShape,{depth:0.35,bevelEnabled:false});hullGeo.rotateX(Math.PI/2);hullGeo.translate(0,0.3,0);
+const hullM=P('#4a505c'),cabM=P('#6c7280');let boats=[],bits=[],sunk=0,landed=0;
+const BEACHES=[[-3,7],[11.5,6],[19,-8]];
+function spawn(){const bt=BEACHES[Math.random()*BEACHES.length|0];const out=Math.atan2(bt[1]-0.5,bt[0]-1)+(Math.random()-0.5)*0.6;const x=bt[0]+Math.cos(out)*30,z=bt[1]+Math.sin(out)*22;
+ const g=new THREE.Group();const hull=new THREE.Mesh(hullGeo,hullM);hull.castShadow=true;g.add(hull,box(0.6,0.35,0.42,cabM,-0.2,0.45,0),box(0.04,0.7,0.04,dark,-0.25,0.9,0));
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.07,4,3),new THREE.MeshBasicMaterial({color:'#ff3b30'}));lamp.position.set(-0.85,0.45,0);g.add(lamp);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(1.15,1.3,20),new THREE.MeshBasicMaterial({color:'#ffe9a0',transparent:true,opacity:0}));ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
+ g.position.set(x,0.12,z);const dir=Math.atan2((bt[1]-z),(bt[0]-x));g.rotation.y=-dir;scene.add(g);boats.push({g,ring,vx:Math.cos(dir)*0.02,vz:Math.sin(dir)*0.02,ph:Math.random()*6,lit:0,sink:0})}
+for(let i=0;i<3;i++)spawn();
+
+// --- input ---
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),seaPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-0.12);let aim=new THREE.Vector3(14,0,-8),mouseSeen=false;
+function setNdc(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,cam)}
+cv.addEventListener('pointermove',e=>{setNdc(e);ray.ray.intersectPlane(seaPlane,aim);mouseSeen=true});
+cv.addEventListener('pointerdown',e=>{setNdc(e);ray.ray.intersectPlane(seaPlane,aim);mouseSeen=true;
+ for(const b of boats){if(b.sink||b.lit<0.5)continue;const p=new THREE.Vector3();ray.ray.closestPointToPoint(b.g.position,p);if(p.distanceTo(b.g.position)<1.4){b.sink=1;sunk++;document.getElementById('sunk').textContent=sunk;burst(b.g.position);break}}});
+let day=false,paused=false;
+document.getElementById('dayBtn').onclick=e=>{day=!day;e.target.setAttribute('aria-pressed',day);e.target.textContent=day?'Show night':'Show daytime'};
+document.getElementById('pauseBtn').onclick=e=>{paused=!paused;e.target.setAttribute('aria-pressed',paused);e.target.textContent=paused?'Resume':'Pause'};
+document.getElementById('resBtn').onclick=e=>{const hi=RW===480;RW=hi?640:480;RH=hi?360:270;ren.setSize(RW,RH,false);rt.setSize(RW,RH);postMat.uniforms.res.value.set(RW,RH);e.target.setAttribute('aria-pressed',hi);e.target.textContent=hi?'Chunkier pixels':'Sharper pixels'};
+const bitGeo=new THREE.BoxGeometry(0.12,0.12,0.12);
+function burst(p){for(let i=0;i<26;i++){const m=new THREE.Mesh(bitGeo,new THREE.MeshBasicMaterial({color:i%3?'#ff9a3c':'#fff0b0'}));m.position.copy(p).add(new THREE.Vector3(0,0.4,0));scene.add(m);bits.push({m,v:new THREE.Vector3((Math.random()-0.5)*0.25,0.12+Math.random()*0.2,(Math.random()-0.5)*0.25),life:1})}}
+function litAt(x,z){const dx=x-LAMP.x,dz=z-LAMP.z,d=Math.hypot(dx,dz);const bd=new THREE.Vector3().subVectors(spot.target.position,LAMP);let a=Math.atan2(dz,dx)-Math.atan2(bd.z,bd.x);a=Math.atan2(Math.sin(a),Math.cos(a));
+ if(Math.abs(a)<0.2&&d<40)return true;for(const p of parols)if(Math.hypot(x-p.x,z-p.z)<4.5)return true;return Math.hypot(x-tanod.position.x,z-tanod.position.z)<3.5}
+
+// --- loop ---
+let t=0,spawnT=240,last=0,face=0;const tmp=new THREE.Vector3();
+function update(){
+ t+=1/60;
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ if(dx||dz){const n=Math.hypot(dx,dz),nx=tanod.position.x+dx/n*0.07,nz=tanod.position.z+dz/n*0.07;if(isLand(nx,nz)&&Math.abs(heightAt(nx,nz)-heightAt(tanod.position.x,tanod.position.z))<0.2){tanod.position.x=nx;tanod.position.z=nz}face=Math.atan2(dx,dz);tanod.position.y=heightAt(tanod.position.x,tanod.position.z)+Math.abs(Math.sin(t*12))*0.05}
+ tanod.rotation.y+=(Math.atan2(Math.sin(face-tanod.rotation.y),Math.cos(face-tanod.rotation.y)))*0.2;
+ tanod.updateMatrixWorld();lant.getWorldPosition(tmp);lantL.position.copy(tmp);
+ // beam turns toward the mouse, or sweeps on its own
+ const want=mouseSeen?Math.atan2(aim.z-LAMP.z,aim.x-LAMP.x):Math.sin(t*0.35)*1.6-0.6;const cur=Math.atan2(spot.target.position.z-LAMP.z,spot.target.position.x-LAMP.x)||0;
+ let da=Math.atan2(Math.sin(want-cur),Math.cos(want-cur));const na=cur+Math.max(-0.03,Math.min(0.03,da));
+ spot.target.position.set(LAMP.x+Math.cos(na)*20,0,LAMP.z+Math.sin(na)*20);spot.target.updateMatrixWorld();beam.lookAt(spot.target.position);
+ for(const p of parols)p.L.intensity=2.0+Math.sin(t*9+p.ph)*0.25+Math.sin(t*23+p.ph)*0.15;
+ crack.material.color.setHSL(0.1,1,0.55+Math.sin(t*2)*0.1);
+ // water
+ for(let i=0;i<wp.count;i++){const x=wbase[i*2],z=wbase[i*2+1];wp.setY(i,Math.sin(x*0.9+t*1.4)*0.06+Math.sin(z*1.3-t*1.1)*0.05)}wp.needsUpdate=true;wg.computeVertexNormals();
+ // boats
+ if(--spawnT<0){spawnT=220+Math.random()*200;if(boats.length<6)spawn()}
+ for(const b of boats){const g=b.g;
+  if(b.sink){b.sink+=0.02;g.position.y-=0.02;g.rotation.z+=0.02;if(b.sink>2.2){scene.remove(g);b.gone=true}continue}
+  const nx=g.position.x+b.vx,nz=g.position.z+b.vz;if(heightAt(nx+b.vx*25,nz+b.vz*25)>0.2){scene.remove(g);b.gone=true;landed++;document.getElementById('landed').textContent=landed;continue}
+  g.position.x=nx;g.position.z=nz;g.position.y=0.12+Math.sin(t*2+b.ph)*0.04;g.rotation.z=Math.sin(t*1.6+b.ph)*0.05;
+  b.lit+=((litAt(nx,nz)?1:0)-b.lit)*0.12;b.ring.material.opacity=b.lit>0.5&&!day?0.55+Math.sin(t*8)*0.3:0}
+ boats=boats.filter(b=>!b.gone);
+ for(const b of bits){b.m.position.add(b.v);b.v.y-=0.012;b.life-=0.02;b.m.scale.setScalar(Math.max(0.01,b.life))}bits=bits.filter(b=>{if(b.life<=0){scene.remove(b.m);return false}return true});
+ // day or night
+ hemi.intensity+=((day?0.95:0.45)-hemi.intensity)*0.08;moon.intensity+=((day?0:0.32)-moon.intensity)*0.08;sun.intensity+=((day?1.1:0)-sun.intensity)*0.08;
+ spot.intensity+=((day?0:4)-spot.intensity)*0.08;beam.material.opacity=day?0:0.09;scene.background.set(day?'#2a6f9a':'#070b1c');
+}
+function frame(now){const dt=Math.min(100,now-(last||now));last=now;if(!paused){let s=Math.round(dt/16.67)||1;while(s--)update()}
+ ren.setRenderTarget(rt);ren.render(scene,cam);ren.setRenderTarget(null);ren.render(post,postCam);requestAnimationFrame(frame)}
+load.remove();requestAnimationFrame(frame);
+}}
+</script>
+</body>
+</html>

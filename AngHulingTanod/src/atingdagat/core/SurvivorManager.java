@@ -7,7 +7,6 @@ import atingdagat.economy.ResourceNode;
 import atingdagat.economy.ResourceType;
 import atingdagat.entities.Bangka;
 import atingdagat.entities.KaInday;
-import atingdagat.entities.Manananggal;
 import atingdagat.entities.Migo;
 import atingdagat.entities.Post;
 import atingdagat.entities.Radio;
@@ -189,8 +188,8 @@ public class SurvivorManager {
     /** Test/demo key (J): all three survivors are at the post right now. */
     public void testSurvivors() {
         for (Survivor sv : survivors) {
-            if (!(sv instanceof Manananggal)) {
-                return;   // the three have already come
+            if (sv.needsWage()) {
+                return;   // the three have already come (the folklore allies do not work for wages)
             }
         }
         for (int i = 0; i < ARRIVAL_NIGHTS.length; i++) {

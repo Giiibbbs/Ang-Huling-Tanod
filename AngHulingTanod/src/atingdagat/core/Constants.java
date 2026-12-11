@@ -150,6 +150,15 @@ public final class Constants {
     public static final int STATUE_NIGHT = 3;                // after this night the story tells of the Lapu-Lapu stone
     public static final int STATUE_COL = 52;                 // the stone statue on the northeast islet
     public static final int STATUE_ROW = 8;
+    public static final int LAPU_COST_GOLD = 3;              // the coins thrown at the stone
+    public static final int LAPU_OFFER_HOLD_FRAMES = 120;    // how long the offering is held (2 seconds)
+    public static final int LAPU_GUARD_COL = 51;             // his beach on the main island, facing the islet
+    public static final int LAPU_GUARD_ROW = 13;
+    public static final double LAPU_SPEED = 1.1;             // he walks the shore (a little faster than the crew)
+    public static final int LAPU_WADE_DEPTH = NET_MAX_DEPTH; // he fights ships in the shallows, like at Mactan
+    public static final int LAPU_DAMAGE = 2;                 // one kampilan strike
+    public static final int LAPU_BARGE_DAMAGE = 4;           // landing boats suffer most
+    public static final int LAPU_COOLDOWN = 90;              // frames between strikes (1.5 seconds)
     public static final int MANANANGGAL_NIGHT = 5;           // after this night she comes
     public static final double MANANANGGAL_RANGE = 190;
     public static final int MANANANGGAL_COOLDOWN = 240;

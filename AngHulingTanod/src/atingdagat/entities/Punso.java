@@ -81,6 +81,11 @@ public class Punso implements Harvestable, GlowSource {
         return 100;
     }
 
+    @Override
+    public String getQuietText() {
+        return awake ? "The duwende is your friend" : "The mound is quiet";
+    }
+
     /** The world takes the gift itself, so nothing is carried away. */
     @Override
     public int harvest() {

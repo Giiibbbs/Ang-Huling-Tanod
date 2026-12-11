@@ -2,6 +2,7 @@ package atingdagat.core;
 
 import atingdagat.defense.Defense;
 import atingdagat.defense.Durable;
+import atingdagat.defense.LapuLapuStone;
 import atingdagat.defense.Mine;
 import atingdagat.defense.Net;
 import atingdagat.defense.PanaTower;
@@ -128,7 +129,7 @@ public class GameWorld {
         this.nodes = ResourceNode.load(Constants.NODES_FILE, map);
         this.crew = new SurvivorManager(map, nodes, post, radio, inventory, announcer, effects.popupList());
         this.survivors = crew.getSurvivors();
-        this.folklore = new FolkloreEvents(post, radio, inventory, sea, announcer, survivors, effects.popupList(), random,
+        this.folklore = new FolkloreEvents(map, post, radio, inventory, sea, announcer, survivors, effects.popupList(), random,
                 type -> oreLeftOnMap(type));
         this.punso = folklore.getPunso();
         defenses.add(folklore.getStatue());
@@ -599,6 +600,9 @@ public class GameWorld {
         if (punso.isNear(x, y)) {
             return punso;
         }
+        if (folklore.getStatue().isNear(x, y)) {
+            return folklore.getStatue();
+        }
         return null;
     }
 
@@ -625,9 +629,7 @@ public class GameWorld {
 
         if (under != null && !under.isAvailable()) {
             if (holdTarget != under) {   // one reminder per spot, not one every frame
-                effects.popup(under.getX(), under.getY() - 12,
-                        under instanceof Punso ? (punso.isAwake() ? "The duwende is your friend" : "The mound is quiet") : "Nothing left",
-                        Color.LIGHT_GRAY);
+                effects.popup(under.getX(), under.getY() - 12, under.getQuietText(), Color.LIGHT_GRAY);
             }
             holdTarget = under;
             holdProgress = 0;
@@ -659,6 +661,10 @@ public class GameWorld {
     private void collect(Harvestable target) {
         if (target instanceof Punso) {
             folklore.giveGift();
+            return;
+        }
+        if (target instanceof LapuLapuStone) {
+            folklore.offerCoins();
             return;
         }
         ResourceType carried = target.getType().getStock();   // a tree gives bamboo
