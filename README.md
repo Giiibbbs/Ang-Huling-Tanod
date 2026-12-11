@@ -38,6 +38,7 @@ Work in progress. Current build: **playable core**. Harvest by day, build nets, 
 | Cutter and barge ships, mine buoys (second defense) | Done (first version) |
 | Upgrade center (pickaxe, axe, boots, fishing rod, level 3) and survivors working by day for meals | Done |
 | Folklore allies: the duwende in the anthill (after night 1), the Lapu-Lapu stone statue (story, after night 3) and the manananggal (after night 5) | Done |
+| **v1.1:** wake Lapu-Lapu. Throw 3 gold at the stone (with Ka Inday as babaylan); at the next dawn he walks the shore and fights ships in the shallows | Done |
 | Wear and tear with hold-X repair, Raider and Ghost ships, flare gun (F), How to Play screen, radio-voices ending, combat feel | Done (needs Gio's playtest) |
 | Final ship art by Jaron: skiff, cutter, barge and the Kordan flagship | Done |
 | Hold-to-harvest, 4 ores with different uses, 5 kinds of swimming fish, finite ore | Done (first version) |
@@ -114,7 +115,7 @@ Planned: more defenses on the number keys. Details are in
 | [docs/09-build-story.md](docs/09-build-story.md) | Why we built it this way, step by step, for beginners |
 | [docs/10-complete-guide.md](docs/10-complete-guide.md) | **Start here if you are new.** Tools, every folder, how it runs, recipes, glossary |
 | [docs/11-future-improvements.md](docs/11-future-improvements.md) | Ideas we cut or have not built yet (day squall, the Bakunawa and how to bring it back, Filipino touches) |
-| [docs/12-testing.md](docs/12-testing.md) | Proof of testing: 82 JUnit tests, bot results, and what is NOT tested |
+| [docs/12-testing.md](docs/12-testing.md) | Proof of testing: 94 JUnit tests, bot results, and what is NOT tested |
 | [docs/13-lessons-audit.md](docs/13-lessons-audit.md) | What the code uses vs. what the lessons taught |
 | [docs/14-defense-cheat-sheet.md](docs/14-defense-cheat-sheet.md) | OOP concepts with a real example from the game each |
 | [docs/15-demo-questions.md](docs/15-demo-questions.md) | Questions during the demo, in demo order |
@@ -131,7 +132,7 @@ Ang-Huling-Tanod/
 ├── CREDITS.md
 ├── docs/
 └── AngHulingTanod/            NetBeans project
-    ├── test/atingdagat/       JUnit tests (82, see docs/12-testing.md)
+    ├── test/atingdagat/       JUnit tests (94, see docs/12-testing.md)
     └── src/atingdagat/
         ├── core/              Main, GameFrame, GamePanel, GameWorld, ShipSpawner, SeaLife, Announcer, DayCycle, Phase, WavePlan, GameState, Constants
         ├── map/               TileMap (island and sea)

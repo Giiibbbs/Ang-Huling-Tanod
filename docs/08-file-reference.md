@@ -88,6 +88,7 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | `Migo.java` | Radio-nerd survivor (after night 4). Keeps the signal up, brings crates faster | `Survivor` |
 | `Tonyo.java` | Sentry survivor (after night 6). Shoots lit ships | `Survivor` |
 | `Manananggal.java` | The flying ally (after night 5). Swoops on ships at night. Does not work for meals | `Survivor`, `GlowSource` |
+| `LapuLapu.java` | Lapu-Lapu awake (v1.1): a walking stone figure that fights ships in the shallows with his kampilan (more damage to Barges) and guards his beach facing the islet. No wage, no day work | `Survivor`, `TileMap`, `Warship` |
 | `Punso.java` | The duwende's anthill on the west shore. After a gift of bamboo he leaves ore every morning | `Harvestable`, `GlowSource` |
 | `Bangka.java` | The fishing boat that carries a survivor to the shore at dawn | `Survivor` |
 
@@ -102,7 +103,7 @@ Ang-Huling-Tanod/                  the repository (what GitHub shows)
 | `PanaTower.java` | A bamboo arrow tower that shoots ships even in the dark (up to 10) | `Defense`, `Warship` |
 | `RadioVoices.java` (in `core/`) | Reads `data/voices.txt` into a list of voices (night, island, speaker, lines) | (none) |
 | `HelpScreen.java` (in `ui/`) | The one-page How to Play screen | (none) |
-| `LapuLapuStone.java` | The stone statue of Lapu-Lapu on the northeast islet. A landmark with a story for now; implements `Defense` so the world draws it | `Defense` |
+| `LapuLapuStone.java` | The stone statue on the northeast islet. A `Defense` and, since v1.1, a `Harvestable`: SLEEPING, LISTENING (after night 3), OFFERED (3 gold thrown, with Ka Inday at the post), EMPTY (he walks) | `FolkloreEvents`, `LapuLapu` |
 | `Twist.java` (in `core/`) | The enum of night twists: none, two fronts, fog, static, surge, hardened, assault | (enum) |
 
 ### `economy/`

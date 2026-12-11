@@ -41,7 +41,7 @@ public class GamePanel extends JPanel {
             new BufferedImage(Constants.INTERNAL_WIDTH, Constants.INTERNAL_HEIGHT, BufferedImage.TYPE_INT_ARGB);
 
     private final Timer timer;
-    private static final int TIMER_DELAY_MS = 5;    // how often the timer checks the clock
+    private static final int TIMER_DELAY_MS = 5;    // h    ow often the timer checks the clock
     private static final int MAX_CATCH_UP = 5;      // the most updates in one tick (below 12 pictures a second, the game slows down instead)
     private final FrameClock clock = new FrameClock(Constants.TARGET_FPS, MAX_CATCH_UP);
     private GameState state = GameState.INTRO;      // the game starts with the comic

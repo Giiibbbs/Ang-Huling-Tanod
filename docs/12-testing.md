@@ -4,7 +4,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 
 ## 1. Unit tests (JUnit 4, in the `test` folder)
 
-82 small tests of the game rules, written with **JUnit 4**, the standard Java testing library. NetBeans includes it, so there is nothing to download. Each test class sits in the same package as the class it tests (for example `test/atingdagat/core/HighScoresTest.java` tests `src/atingdagat/core/HighScores.java`), so it can call the class directly.
+94 small tests of the game rules, written with **JUnit 4**, the standard Java testing library. NetBeans includes it, so there is nothing to download. Each test class sits in the same package as the class it tests (for example `test/atingdagat/core/HighScoresTest.java` tests `src/atingdagat/core/HighScores.java`), so it can call the class directly.
 
 | Test class | What is checked |
 |---|---|
@@ -13,8 +13,9 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 | `core/DayCycleTest` | starts on day 1, the day lasts 4500 frames, dusk follows, ends after night 7, endless mode keeps going |
 | `core/WavePlanTest` | the real file has ships, good lines and the optional columns are read, broken lines keep the defaults, a missing file still gives waves, endless fleets grow and speed up but never below 60% |
 | `core/EffectsTest` | a popup fades, an explosion finishes, the gunshot lasts 6 frames, a tracer lasts 8, no shake means no offset, a shake stays inside its power and ends, a small shake does not cut a big one short, the renderer's lists are read-only |
+| `entities/LapuLapuTest` | no wage, ignores ships in deep water, wades out and strikes a ship in the shallows, Barges take more damage, rests between strikes, goes back to his beach when the ship is gone |
 | `core/FrameClockTest` | the first call only starts the clock, 1/60 s is one update, one minute gives 3600 updates whether the timer ticks every 5 ms, every 25 ms (a slow computer) or unevenly, a 2-second freeze gives only 5 updates |
-| `core/FolkloreEventsTest` | the duwende stirs after night 1, a gift without enough bamboo takes nothing, a full gift wakes him, no gift before he stirs, morning gifts rotate (ore, fruit, crate, mending), the statue story, the manananggal joins only once, other dawns are quiet |
+| `core/FolkloreEventsTest` | the duwende stirs after night 1, a gift without enough bamboo takes nothing, a full gift wakes him, no gift before he stirs, morning gifts rotate (ore, fruit, crate, mending), the statue story, the manananggal joins only once, other dawns are quiet, the stone sleeps until his story is told, no babaylan no offering, not enough gold no offering, the offering wakes him at the next dawn, waking him does not skip the manananggal, the test key wakes him only once |
 | `core/SurvivorManagerTest` | a bangka comes only after nights 2, 4 and 6, it drops its passenger at the shore, the test key brings the three only once, wages are paid in meals, no meals breaks nothing, Migo boosts crates, no mending without Tonyo, Tonyo mends the most worn defense |
 | `core/TwistTest` | night 1 has no rule, every later night (up to 40) has one |
 | `economy/InventoryTest` | add, get, spend, spend too much fails, bamboo is capped at 30 |
@@ -32,7 +33,7 @@ This is our proof of testing. It says what we tested, how to repeat it, what the
 
 The tests are not part of the JAR, so the game does not change.
 
-Result on Dec 10, 2026: 82 passed, 0 failed (48, plus 3 for `WorldRenderer`, 9 for `FolkloreEvents`, 8 for `SurvivorManager`, 8 for `Effects` and 6 for `FrameClock`). Before that, the project had 29 checks in a plain `GameTests.java` with no library; they were all moved into the JUnit classes above, and 19 new tests were added.
+Result on Dec 10, 2026: 94 passed, 0 failed (48, plus 3 for `WorldRenderer`, 15 for `FolkloreEvents`, 8 for `SurvivorManager`, 8 for `Effects`, 6 for `FrameClock` and 6 for `LapuLapu`). Before that, the project had 29 checks in a plain `GameTests.java` with no library; they were all moved into the JUnit classes above, and 19 new tests were added.
 
 ## 2. Bot playthroughs (headless, no window)
 

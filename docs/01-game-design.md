@@ -143,7 +143,10 @@ also common.) Very little is reliably known about his life, and nobody knows wha
 
 - **Legend fit:** local legend says he never died and was turned to stone, guarding the seas of Mactan. On Isla Dulo he is
   a stone figure on the shore that wakes with the other guardians.
-- **Hero call:** once per run, call on him to raise a reef wall for one night. Ships stop and anchor offshore instead of
+- **Built in v1.1 (Dec 10, 2026), replacing the hero call below:** throw 3 gold at the stone (as Mactan fishermen throw
+  coins), with Ka Inday as the babaylan; at the next dawn he wakes and walks the shore, fighting ships in the shallows.
+  See `docs/03-code-guide.md`, section 28.
+- **Original idea (not built):** once per run, call on him to raise a reef wall for one night. Ships stop and anchor offshore instead of
   landing, as at Mactan, where rocks and coral reefs kept Magellan's ships from reaching the beach. Raiders cannot land
   that night.
 - **Portrayal:** a stone silhouette, not a realistic portrait, and no invented words in his mouth.
