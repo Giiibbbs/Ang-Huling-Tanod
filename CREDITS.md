@@ -18,6 +18,7 @@ asset.** Don't wait until the last day.
 | Purupuru Island Tileset | OpenGameArt | (author) | (confirm on the page) | Island tiles | Planned, confirm before use |
 | Opening comic, 6 panels (`res/intro/`) | Gemini (AI image tool) from our prompts, converted to PNG by Gabriel; captions written and drawn by the game code | Team (AI-assisted) | Team-owned; AI-assisted | Story intro before the menu | Done, prompts in docs/07-art-prompts.md |
 | Lapu-Lapu stone statue and manananggal (`res/monsters/`) | Gemini (AI image tool), cropped and resized by Gabriel | Team (AI-assisted) | Team-owned; AI-assisted | Folklore guardians | Done, prompts in docs/07-art-prompts.md |
+| Walking Lapu-Lapu stone figure (`res/monsters/lapulapu.png`) | Gemini (AI image tool) from Gabriel's prompt; background removed and resized with a script | Gabriel (AI-assisted) | Owned by Gabriel; AI-assisted | v1.1 "Gisingin si Lapu-Lapu" ally | Done |
 | Custom sprites and references | Generated with AI image tools, edited by the team | Team | Team-owned; AI-assisted | Character, ships, guardians | In progress |
 
 > **AI-assisted art disclosure:** some artwork started as AI-generated references (Gemini) and was edited and adapted by
@@ -39,6 +40,11 @@ Use royalty-free sounds only (for example CC0 sources). Record the link and lice
 | Font | Source | License | Status |
 |---|---|---|---|
 | (default Java fonts for now) | | | |
+
+## Prototypes
+
+- `docs/prototype/pixel3d-island-demo.html`: a browser prototype of a pixel-3D look for a future Godot remake. Made with
+  [three.js](https://threejs.org) (MIT license), loaded from cdnjs. All shapes are built in code; no images or models.
 
 ## Research and references
 

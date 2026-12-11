@@ -153,7 +153,17 @@ public class LapuLapu extends Survivor implements GlowSource {
         g.setColor(new Color(0, 0, 0, 55));
         g.fillOval(px - 7, py - 2, 14, 5);
         if (art != null) {
-            g.drawImage(art, px - 12, py - 30 - bob, null);
+            // The picture holds the kampilan raised on the left; mirror it when he walks right.
+            if (facingLeft) {
+                g.drawImage(art, px - 12, py - 30 - bob, null);
+            } else {
+                g.drawImage(art, px + 12, py - 30 - bob, -24, 32, null);
+            }
+            if (strikeFlash > 0) {   // the swing
+                g.setColor(new Color(255, 255, 255, 140));
+                g.drawArc(px + dir * 2 - 11, py - 26, 22, 22, facingLeft ? 150 : -30, 60);
+            }
+            return;
         } else {
             // A figure of living stone: no face, only a shape, with moss and a faint glow in the cracks
             Color stone = new Color(150, 152, 158);
